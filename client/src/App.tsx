@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router";
 import { AuthProvider } from "./auth/AuthProvider.tsx";
 import { RequireAuth } from "./auth/RequireAuth.tsx";
 import { RequireRole } from "./auth/RequireRole.tsx";
+import RouteAnnouncer from "./components/RouteAnnouncer.tsx";
 import Layout from "./pages/Layout.tsx";
 import QuestionsPage from "./pages/QuestionsPage.tsx";
 import HomePage from "./pages/HomePage.tsx";
@@ -18,11 +19,13 @@ import ExamRedirect from "./components/ExamRedirect.tsx";
 import ExamReviewPage from "./pages/ExamReviewPage.tsx";
 import ExamResultPage from "./pages/ExamResultPage.tsx";
 import JournalPage from "./pages/JournalPage.tsx";
+import DashboardPage from "./pages/DashboardPage.tsx";
 
 export default function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
+        <RouteAnnouncer />
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/login" element={<LoginPage />} />
@@ -34,15 +37,21 @@ export default function App() {
           <Route path="/practice-exam" element={<PracticeExamPage />} />
 
           <Route element={<RequireAuth />}>
-            {/* All admin routes require authentication and ADMIN role. */}
+            {/* Protected thin-slice destination. */}
+            <Route path="/dashboard" element={<Layout />}>
+              <Route index element={<DashboardPage />} />
+            </Route>
+
+            {/* All admin routes require authentication and the ADMIN role. */}
             <Route element={<RequireRole allowedRoles={["ADMIN"]} />}>
               <Route path="/admin" element={<Layout />}>
-                // TODO: here goes question editing page - only accessible to
-                admins
+                {/* TODO: here goes question editing page - only accessible to
+                admins */}
+                <Route index element={<DashboardPage />} />
               </Route>
             </Route>
 
-            {/* Learner and Learner/Admin routes */}
+            {/* Learner and Learner/Admin routes. */}
             <Route element={<Layout />}>
               <Route path="/exams" element={<ExamCategoriesPage />} />
               <Route path="/journal" element={<JournalPage />} />
