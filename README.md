@@ -26,7 +26,7 @@ An open-source quiz engine that helps community members practice for Scrum Maste
 | **Backend** | Node.js, Express | API on port 3000, health check at `/health` |
 | **Database** | PostgreSQL (Docker), Prisma | PostgreSQL runs in Docker |
 | **Tooling** | pnpm workspaces | Monorepo: `client`, `server`, `shared` |
-| **Auth** | WIP |  |
+| **Auth** | Server-side sessions, HTTP-only cookies | Cookie-backed sessions are checked through `/api/auth/me` |
 
 ---
 
@@ -120,6 +120,36 @@ docker compose exec server pnpm --filter @x02/server seed
 - If any entry is invalid, nothing is written and the script prints what is wrong.
 
 The sample questions are original. They are based on concepts from the [Scrum Guide](https://scrumguides.org/scrum-guide.html) by Ken Schwaber and Jeff Sutherland, which is published under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). None of them come from a certification provider's assessments.
+
+---
+
+## Authentication demo
+
+The register/login flow uses server-side PostgreSQL sessions and an HTTP-only `sid` cookie. The client sends cookies with API requests (`credentials: "include"`) and checks the current session through `GET /api/auth/me` when the app starts. No authentication token is stored in browser local storage.
+
+Start the stack from the repository root:
+
+```bash
+docker compose up --build
+```
+
+In a second terminal, apply the database migrations (the current Compose setup does not run migrations automatically):
+
+```bash
+docker compose exec server pnpm --filter @x02/server exec prisma migrate deploy
+```
+
+Open http://localhost:5173 and run this demo:
+
+1. Select **Register** and create an account with a username, email, and password.
+2. Confirm that registration takes you to the protected dashboard and greets you by username.
+3. Log out, then try registering again with the same email. The duplicate-email error is shown beside the email field.
+4. Log in with the account email and an incorrect password. The form shows the generic `Invalid email or password` response.
+5. Log in with the correct password. The protected dashboard is displayed.
+6. Refresh the dashboard. The client calls `/api/auth/me` and restores the session from the HTTP-only cookie without asking you to log in again.
+7. Log out. Open `/dashboard` directly; the protected route redirects you to `/login`.
+
+The client Vite proxy forwards `/api` to `API_PROXY_TARGET`, defaulting to `http://localhost:3000` for local development. Docker Compose sets it to `http://server:3000`, so the browser uses the same-origin `/api` path in both environments.
 
 ---
 
