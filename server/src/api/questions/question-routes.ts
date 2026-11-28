@@ -1,6 +1,10 @@
 import { Router } from "express";
 import { requireAuth } from "../auth/session-middleware.js";
-import { createQuestion, loadQuestions } from "./question-handlers.js";
+import {
+  createQuestion,
+  loadQuestions,
+  loadQuestion,
+} from "./question-handlers.js";
 
 const questionRoutes = Router();
 
