@@ -7,7 +7,7 @@ import { ApiError } from "../api/client.ts";
 import { useAuth } from "../auth/useAuth.ts";
 
 export default function LoginForm() {
-  const { login, user } = useAuth();
+  const { login } = useAuth();
   const {
     register,
     handleSubmit,
@@ -27,12 +27,9 @@ export default function LoginForm() {
     };
     try {
       await login(request);
-      // TODO: navigate to different route later
-      if (user?.role === "LEARNER") {
-        navigate("/journal");
-      } else navigate("/questions");
+      navigate("/dashboard", { replace: true });
     } catch (error) {
-      console.log(error);
+      // The API deliberately returns one generic message for invalid credentials.
       if (error instanceof ApiError) {
         // form-level errors
         setError("root.server", {
