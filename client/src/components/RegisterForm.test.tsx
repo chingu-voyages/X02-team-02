@@ -99,6 +99,10 @@ describe("RegisterForm", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "An account with this email already exists.",
     );
+    expect(screen.getByLabelText("Email")).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
     expect(mockRegister).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
