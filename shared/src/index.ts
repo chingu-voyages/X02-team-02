@@ -57,6 +57,8 @@ export type {
   CreateQuestionResponse,
   LoadedQuestion,
   LoadQuestionsResponse,
+  QuestionDetail,
+  GetQuestionDetailsResponse,
 } from "./schemas/question.js";
 
 export { practiceGradeRequestSchema } from "./practice.js";

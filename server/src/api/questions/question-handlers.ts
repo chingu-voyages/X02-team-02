@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import { prisma } from "../../db/prisma.js";
 import { validateCreateQuestion } from "./question-validation.js";
+import { attemptIdSchema, type QuestionDetail } from "@x02/shared";
 
 export async function createQuestion(
   req: Request,
@@ -175,6 +176,76 @@ export async function loadQuestions(
 
     res.status(500).json({
       message: "An error occurred while loading questions.",
+    });
+  }
+}
+
+export async function loadQuestion(req: Request, res: Response): Promise<void> {
+  if (!req.user) {
+    res.status(401).json({ error: "Authentication required." });
+    return;
+  }
+
+  const user = req.user;
+
+  if (user.status === "BLOCKED") {
+    res.status(403).json({
+      error: "Blocked users cannot view questions.",
+    });
+    return;
+  }
+
+  const questionId = attemptIdSchema.safeParse(req.params.questionId);
+
+  if (!questionId.success) {
+    res.status(404).json({ error: "Question not found." });
+    return;
+  }
+
+  try {
+    const question = await prisma.question.findFirst({
+      where: {
+        id: questionId.data,
+        ...(user.role === "ADMIN" ? {} : { authorId: user.id }),
+      },
+      select: {
+        id: true,
+        createdAt: true,
+        updatedAt: true,
+        answerType: true,
+        content: true,
+        answerKey: true,
+        category: true,
+        difficulty: true,
+        reviewStatus: true,
+        author: { select: { username: true } },
+      },
+    });
+
+    if (!question) {
+      res.status(404).json({ error: "Question not found." });
+      return;
+    }
+
+    const detail = {
+      id: question.id,
+      createdAt: question.createdAt.toISOString(),
+      updatedAt: question.updatedAt.toISOString(),
+      reviewStatus: question.reviewStatus,
+      author: question.author,
+      answerType: question.answerType,
+      content: question.content,
+      answerKey: question.answerKey,
+      category: question.category,
+      difficulty: question.difficulty ?? undefined,
+    } as QuestionDetail;
+
+    res.status(200).json({ question: detail });
+  } catch (error) {
+    console.error("Failed to load question:", error);
+
+    res.status(500).json({
+      error: "An error occurred while loading a question.",
     });
   }
 }

@@ -140,7 +140,6 @@ export type CreateQuestionInput = z.infer<typeof createQuestionSchema>;
 export type QuestionReviewStatus =
   "DRAFT" | "PENDING" | "APPROVED" | "REJECTED" | "FLAGGED";
 
-// TODO: add options to content when the detail page is built
 type CreatedQuestion = {
   id: string;
   createdAt: string;
@@ -158,7 +157,6 @@ export type CreateQuestionResponse = {
   question: CreatedQuestion;
 };
 
-// TODO: add options to content when the detail page is built
 export type LoadedQuestion = CreatedQuestion & { author: { username: string } };
 
 export type LoadQuestionsResponse = {
@@ -169,4 +167,16 @@ export type LoadQuestionsResponse = {
     total: number;
     totalPages: number;
   };
+};
+
+export type QuestionDetail = CreateQuestionInput & {
+  id: string;
+  createdAt: string;
+  updatedAt: string;
+  reviewStatus: QuestionReviewStatus;
+  author: { username: string };
+};
+
+export type GetQuestionDetailsResponse = {
+  question: QuestionDetail;
 };
