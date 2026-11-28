@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useAuth } from "../auth/useAuth.ts";
 
 const adminLinks = [
-  { label: "Dashboard", to: "#", end: true },
+  { label: "Dashboard", to: "/dashboard", end: true },
   { label: "Exams", to: "/exams", end: true },
   { label: "Questions", to: "/questions", end: false },
   { label: "Users", to: "#", end: false },
@@ -11,6 +11,7 @@ const adminLinks = [
 ];
 
 const learnerLinks = [
+  { label: "Dashboard", to: "/dashboard", end: true },
   { label: "Exams", to: "/exams", end: true },
   { label: "Journal", to: "/journal", end: false },
   { label: "Questions", to: "/questions", end: false },
@@ -42,7 +43,10 @@ export default function Layout() {
             <h1>Logo</h1>
           </Link>
 
-          <nav className="flex justify-between gap-3">
+          <nav
+            aria-label="Main navigation"
+            className="flex flex-wrap items-center justify-between gap-3"
+          >
             {links.map((link) => (
               <NavLink key={link.label} to={link.to} end={link.end}>
                 {link.label}

@@ -40,12 +40,29 @@ export default function RegisterForm() {
 
     try {
       await registerUser(request);
-      // TODO: set up login after register on BE, navigate to a different route later
+      // Registration creates the account; login establishes its session cookie.
       await login({ email: data.email, password: data.password });
-      navigate("/questions");
+      navigate("/dashboard", { replace: true });
     } catch (error) {
       if (error instanceof ApiError) {
-        // input field error
+        if (error.status === 409) {
+          const conflictField: ServerField | null =
+            error.message.toLowerCase().includes("username")
+              ? "username"
+              : error.message.toLowerCase().includes("email")
+                ? "email"
+                : null;
+
+          if (conflictField) {
+            setError(conflictField, {
+              type: "server",
+              message: error.message,
+            }, { shouldFocus: true });
+            return;
+          }
+        }
+
+        // Field validation errors returned by the API.
         if (error.fieldErrors.length > 0) {
           let hasHandledFieldError = false;
           for (const { field, message } of error.fieldErrors) {
@@ -152,7 +169,7 @@ export default function RegisterForm() {
           Confirm password
         </label>
         <input
-          type="Password"
+          type="password"
           id="confirmPassword"
           {...register("confirmPassword")}
           aria-invalid={!!errors.confirmPassword}
