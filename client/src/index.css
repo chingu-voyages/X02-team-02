@@ -55,14 +55,18 @@
   }
 
   .btn-primary {
-    @apply rounded-md bg-accent px-4 py-2 font-medium text-white hover:bg-accent-hover disabled:opacity-50;
+    @apply rounded-md bg-accent px-4 py-2 font-medium text-white enabled:hover:bg-accent-hover disabled:opacity-50;
   }
 
   .btn-secondary {
-    @apply rounded-md border border-accent-line bg-accent-soft px-4 py-2 font-medium text-accent-fg hover:bg-accent-line/50 disabled:opacity-50;
+    @apply rounded-md border border-accent-line bg-accent-soft px-4 py-2 font-medium text-accent-fg enabled:hover:bg-accent-line/50 disabled:opacity-50;
   }
 
   .btn-neutral {
-    @apply rounded-md border px-4 py-2 font-medium border-line-strong bg-page text-fg hover:bg-surface disabled:opacity-50;
+    @apply rounded-md border px-4 py-2 font-medium border-line-strong bg-page text-fg enabled:hover:bg-surface disabled:opacity-50;
+  }
+
+  .btn-danger {
+    @apply rounded-md bg-danger px-4 py-2 font-medium text-white enabled:hover:bg-danger-hover disabled:opacity-50;
   }
 }

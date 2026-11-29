@@ -20,6 +20,7 @@ import ExamReviewPage from "./pages/ExamReviewPage.tsx";
 import ExamResultPage from "./pages/ExamResultPage.tsx";
 import JournalPage from "./pages/JournalPage.tsx";
 import DashboardPage from "./pages/DashboardPage.tsx";
+import QuestionDetailsPage from "./pages/QuestionDetailsPage.tsx";
 
 export default function App() {
   return (
@@ -57,6 +58,10 @@ export default function App() {
               <Route path="/journal" element={<JournalPage />} />
               <Route path="/questions" element={<QuestionsPage />} />
               <Route path="/questions/new" element={<NewQuestionPage />} />
+              <Route
+                path="/questions/:questionId"
+                element={<QuestionDetailsPage />}
+              />
               <Route
                 path="/exams/:category/start"
                 element={<ExamIntroPage />}
