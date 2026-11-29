@@ -3,6 +3,7 @@ import type {
   CreateQuestionInput,
   CreateQuestionResponse,
   LoadQuestionsResponse,
+  GetQuestionDetailsResponse,
 } from "@x02/shared";
 
 export const createQuestion = (body: CreateQuestionInput) => {
@@ -14,4 +15,10 @@ export const createQuestion = (body: CreateQuestionInput) => {
 
 export async function getQuestions(): Promise<LoadQuestionsResponse> {
   return apiFetch<LoadQuestionsResponse>("/questions");
+}
+
+export async function getQuestionDetails(
+  questionId: string,
+): Promise<GetQuestionDetailsResponse> {
+  return apiFetch<GetQuestionDetailsResponse>(`/questions/${questionId}`);
 }

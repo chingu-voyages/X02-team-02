@@ -1,8 +1,9 @@
 import { Link } from "react-router";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { getQuestions } from "../api/questions.ts";
 import type { LoadedQuestion, QuestionReviewStatus } from "@x02/shared";
 import { useAuth } from "../auth/useAuth.ts";
+import { statusStyles, statusLabels } from "../utils/utils.ts";
 
 type StatusFilter = QuestionReviewStatus | "ALL";
 
@@ -14,23 +15,7 @@ const filterOptions: { label: string; value: StatusFilter }[] = [
   { label: "All", value: "ALL" },
 ];
 
-const statusLabels: Record<QuestionReviewStatus, string> = {
-  DRAFT: "Draft",
-  PENDING: "Pending",
-  APPROVED: "Approved",
-  REJECTED: "Rejected",
-  FLAGGED: "Flagged",
-};
-
-const statusStyles: Record<QuestionReviewStatus, string> = {
-  DRAFT: "bg-surface border-line text-fg-muted",
-  PENDING: "bg-warning-soft border-warning-line text-warning-fg",
-  APPROVED: "bg-success-soft border-success-line text-success-fg",
-  REJECTED: "bg-danger-soft border-danger-line text-danger-fg",
-  FLAGGED: "bg-danger-soft border-danger-line text-danger-fg",
-};
-
-// TODO: pagination
+// TODO: implement pagination
 
 export default function QuestionsPage() {
   const { user } = useAuth();
@@ -42,6 +27,7 @@ export default function QuestionsPage() {
   const [questions, setQuestions] = useState<LoadedQuestion[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
     let ignore = false;
@@ -62,6 +48,10 @@ export default function QuestionsPage() {
     };
   }, []);
 
+  useEffect(() => {
+    headingRef.current?.focus();
+  }, []);
+
   const filteredQuestions =
     statusFilter === "ALL"
       ? questions
@@ -76,7 +66,11 @@ export default function QuestionsPage() {
 
   return (
     <section>
-      <h2 className="mb-4 text-xl font-semibold">
+      <h2
+        className="mb-4 text-xl font-semibold outline-none"
+        ref={headingRef}
+        tabIndex={-1}
+      >
         {isAdmin ? "Questions" : "My questions"}
       </h2>
 
@@ -120,31 +114,30 @@ export default function QuestionsPage() {
           </p>
         )}
         {!isLoading && !error && filteredQuestions.length > 0 && (
-          <table className="w-full border-separate border-spacing-y-2 text-left">
+          <table className="w-full table-fixed border-separate border-spacing-y-2 text-left">
             <thead>
               <tr className="text-sm text-fg-muted">
                 <th className="px-4 pb-1 font-normal">Question</th>
-                <th className="hidden px-4 pb-1 font-normal sm:table-cell">
+                <th className="hidden w-32 truncate px-4 pb-1 font-normal sm:table-cell">
                   Category
                 </th>
-                <th className="px-4 pb-1 font-normal">Status</th>
-                <th className="hidden px-4 pb-1 font-normal md:table-cell">
+                <th className="w-28 px-4 pb-1 font-normal">Status</th>
+                <th className="w-32 hidden px-4 pb-1 font-normal md:table-cell">
                   {isAdmin ? "Submitted by" : "Submitted on"}
                 </th>
-                {isAdmin && (
-                  <th className="px-4 pb-1">
-                    <span className="sr-only">Actions</span>
-                  </th>
-                )}
+                <th className="w-10 sm:w-28 px-4 pb-1">
+                  <span className="sr-only">Actions</span>
+                </th>
               </tr>
             </thead>
             <tbody>
               {filteredQuestions.map((question) => (
                 <tr key={question.id}>
-                  <td className="cell max-w-xs truncate">
-                    {question.content.text}
-                  </td>
-                  <td className="cell hidden sm:table-cell">
+                  <td className="cell truncate">{question.content.text}</td>
+                  <td
+                    title={question.category}
+                    className="cell hidden sm:table-cell"
+                  >
                     {question.category}
                   </td>
                   <td className="cell">
@@ -162,19 +155,15 @@ export default function QuestionsPage() {
                           month: "short",
                         })}
                   </td>
-                  {isAdmin && (
-                    <td className="cell text-right">
-                      <Link
-                        to={`/admin/questions/${question.id}`}
-                        className="text-fg-muted hover:text-fg focus-ring"
-                      >
-                        {question.reviewStatus === "PENDING"
-                          ? "Review"
-                          : "Edit"}{" "}
-                        &gt;
-                      </Link>
-                    </td>
-                  )}
+                  <td className="cell text-right">
+                    <Link
+                      to={`/questions/${question.id}`}
+                      className="text-fg-muted hover:text-fg focus-ring"
+                    >
+                      <span className="sr-only sm:not-sr-only">Details</span>{" "}
+                      <span aria-hidden="true">&gt;</span>
+                    </Link>
+                  </td>
                 </tr>
               ))}
             </tbody>

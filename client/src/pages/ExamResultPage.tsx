@@ -76,7 +76,7 @@ export default function ExamResultPage() {
             {/* Attempt details */}
             <div className="self-center md:self-auto">
               <p>Category: {result.category}</p>
-              <p>
+              <time>
                 Date:{" "}
                 {new Date(result.finishedAt).toLocaleString("en-GB", {
                   day: "numeric",
@@ -87,7 +87,7 @@ export default function ExamResultPage() {
                   hour: "2-digit",
                   minute: "2-digit",
                 })}
-              </p>
+              </time>
             </div>
           </div>
 
