@@ -15,7 +15,7 @@ const filterOptions: { label: string; value: StatusFilter }[] = [
   { label: "All", value: "ALL" },
 ];
 
-// TODO: implement pagination
+const PAGE_SIZE = 20;
 
 export default function QuestionsPage() {
   const { user } = useAuth();
@@ -25,40 +25,65 @@ export default function QuestionsPage() {
     isAdmin ? "PENDING" : "ALL",
   );
   const [questions, setQuestions] = useState<LoadedQuestion[]>([]);
+
+  const [page, setPage] = useState(1);
+
+  const [pagination, setPagination] = useState({
+    page: 1,
+    limit: PAGE_SIZE,
+    total: 0,
+    totalPages: 0,
+  });
+
+  const [statusCounts, setStatusCounts] = useState<
+    Partial<Record<QuestionReviewStatus, number>>
+  >({});
+
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
     let ignore = false;
-
-    getQuestions()
+  
+    setIsLoading(true);
+    setError(null);
+  
+    getQuestions({
+      page,
+      limit: PAGE_SIZE,
+      status: statusFilter,
+    })
       .then((data) => {
-        if (!ignore) setQuestions(data.questions);
+        if (ignore) return;
+  
+        setQuestions(data.questions);
+        setPagination(data.pagination);
+        setStatusCounts(data.statusCounts ?? {});
       })
       .catch(() => {
-        if (!ignore) setError("Couldn't load questions.");
+        if (!ignore) {
+          setError("Couldn't load questions.");
+        }
       })
       .finally(() => {
         if (!ignore) setIsLoading(false);
       });
-
+  
     return () => {
       ignore = true;
     };
-  }, []);
+  }, [page, statusFilter]);
 
   useEffect(() => {
     headingRef.current?.focus();
   }, []);
 
-  const filteredQuestions =
-    statusFilter === "ALL"
-      ? questions
-      : questions.filter((q) => q.reviewStatus === statusFilter);
-
   function countFor(value: StatusFilter) {
-    return questions.filter((q) => q.reviewStatus === value).length;
+    if (value === "ALL") return pagination.total;
+  
+    return statusCounts[value] ?? 0;
   }
 
   const activeLabel =
@@ -85,7 +110,10 @@ export default function QuestionsPage() {
               key={option.value}
               type="button"
               aria-pressed={statusFilter === option.value}
-              onClick={() => setStatusFilter(option.value)}
+              onClick={() => {
+                setStatusFilter(option.value);
+                setPage(1);
+              }}
               className={`rounded-full border px-4 py-1.5 text-sm focus-ring ${
                 statusFilter === option.value
                   ? "border-accent-line bg-accent-soft text-accent-fg"
@@ -106,14 +134,14 @@ export default function QuestionsPage() {
       <div>
         {isLoading && <p>Loading questions...</p>}
         {error && <p role="alert">{error}</p>}
-        {!isLoading && !error && filteredQuestions.length === 0 && (
+        {!isLoading && !error && questions.length === 0 && (
           <p className="text-fg-muted">
             {statusFilter === "ALL"
               ? "No questions yet."
               : `No ${activeLabel.toLowerCase()} questions.`}
           </p>
         )}
-        {!isLoading && !error && filteredQuestions.length > 0 && (
+        {!isLoading && !error && questions.length > 0 && (
           <table className="w-full table-fixed border-separate border-spacing-y-2 text-left">
             <thead>
               <tr className="text-sm text-fg-muted">
@@ -131,7 +159,7 @@ export default function QuestionsPage() {
               </tr>
             </thead>
             <tbody>
-              {filteredQuestions.map((question) => (
+              {questions.map((question) => (
                 <tr key={question.id}>
                   <td className="cell truncate">{question.content.text}</td>
                   <td
@@ -168,6 +196,34 @@ export default function QuestionsPage() {
               ))}
             </tbody>
           </table>
+        )}
+        {!isLoading && !error && pagination.totalPages > 0 && (
+          <nav
+            aria-label="Questions pagination"
+            className="mt-6 flex items-center justify-between"
+          >
+            <button
+              type="button"
+              className="btn-neutral"
+              disabled={page <= 1}
+              onClick={() => setPage((current) => current - 1)}
+            >
+              Previous
+            </button>
+
+            <span aria-live="polite">
+              Page {pagination.page} of {pagination.totalPages}
+            </span>
+
+            <button
+              type="button"
+              className="btn-neutral"
+              disabled={page >= pagination.totalPages}
+              onClick={() => setPage((current) => current + 1)}
+            >
+              Next
+            </button>
+          </nav>
         )}
       </div>
     </section>
