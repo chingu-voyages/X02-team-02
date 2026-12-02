@@ -157,6 +157,12 @@ export type CreateQuestionResponse = {
   question: CreatedQuestion;
 };
 
+export type GetQuestionsParams = {
+  page?: number;
+  limit?: number;
+  status?: string;
+};
+
 export type LoadedQuestion = CreatedQuestion & { author: { username: string } };
 
 export type LoadQuestionsResponse = {
@@ -167,6 +173,9 @@ export type LoadQuestionsResponse = {
     total: number;
     totalPages: number;
   };
+  statusCounts?: Partial<
+    Record<QuestionReviewStatus, number>
+  >;
 };
 
 export type QuestionDetail = CreateQuestionInput & {

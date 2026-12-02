@@ -55,6 +55,7 @@ export type {
   CreateQuestionInput,
   QuestionReviewStatus,
   CreateQuestionResponse,
+  GetQuestionsParams,
   LoadedQuestion,
   LoadQuestionsResponse,
   QuestionDetail,
