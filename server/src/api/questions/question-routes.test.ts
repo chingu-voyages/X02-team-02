@@ -5,12 +5,17 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { attachUser } from "../auth/session-middleware.js";
 import questionRoutes from "./question-routes.js";
 
-const { mockGetSessionUser, mockCreateQuestion, mockLoadQuestions } =
-  vi.hoisted(() => ({
-    mockGetSessionUser: vi.fn(),
-    mockCreateQuestion: vi.fn(),
-    mockLoadQuestions: vi.fn(),
-  }));
+const {
+  mockGetSessionUser,
+  mockCreateQuestion,
+  mockLoadQuestions,
+  mockLoadQuestion,
+} = vi.hoisted(() => ({
+  mockGetSessionUser: vi.fn(),
+  mockCreateQuestion: vi.fn(),
+  mockLoadQuestions: vi.fn(),
+  mockLoadQuestion: vi.fn(),
+}));
 
 vi.mock("../auth/session.js", () => ({
   getSessionUser: mockGetSessionUser,
@@ -19,6 +24,7 @@ vi.mock("../auth/session.js", () => ({
 vi.mock("./question-handlers.js", () => ({
   createQuestion: mockCreateQuestion,
   loadQuestions: mockLoadQuestions,
+  loadQuestion: mockLoadQuestion,
 }));
 
 const users = {
@@ -45,6 +51,17 @@ const users = {
   },
 } as const;
 
+const questionId = "11111111-1111-1111-1114-111111111111";
+
+const mockQuestion = {
+  id: questionId,
+  content: {
+    text: "Who is responsible for maximizing the value of the product?",
+  },
+  category: "PSPO",
+  reviewStatus: "PENDING",
+};
+
 function buildApp() {
   const app = express();
 
@@ -58,7 +75,7 @@ function buildApp() {
 
 describe("Question routes", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    vi.resetAllMocks();
 
     mockLoadQuestions.mockImplementation((_req, res) => {
       res.status(200).json({ questions: [] });
@@ -66,6 +83,10 @@ describe("Question routes", () => {
 
     mockCreateQuestion.mockImplementation((_req, res) => {
       res.status(201).json({ message: "Question submitted." });
+    });
+
+    mockLoadQuestion.mockImplementation((_req, res) => {
+      res.status(200).json({ question: mockQuestion });
     });
   });
 
@@ -77,6 +98,7 @@ describe("Question routes", () => {
       expect(response.body).toEqual({
         error: "Authentication required.",
       });
+
       expect(mockLoadQuestions).not.toHaveBeenCalled();
     });
 
@@ -92,6 +114,7 @@ describe("Question routes", () => {
         .set("Cookie", "sid=valid-session");
 
       expect(response.status).toBe(200);
+      expect(response.body).toEqual({ questions: [] });
       expect(mockLoadQuestions).toHaveBeenCalledOnce();
     });
   });
@@ -103,6 +126,7 @@ describe("Question routes", () => {
         .send({});
 
       expect(response.status).toBe(401);
+
       expect(mockCreateQuestion).not.toHaveBeenCalled();
     });
 
@@ -119,7 +143,52 @@ describe("Question routes", () => {
         .send({});
 
       expect(response.status).toBe(201);
+      expect(response.body).toEqual({
+        message: "Question submitted.",
+      });
+
       expect(mockCreateQuestion).toHaveBeenCalledOnce();
     });
+  });
+
+  describe("GET /api/questions/:questionId", () => {
+    it("returns 401 when the user is not authenticated", async () => {
+      const response = await request(buildApp()).get(
+        `/api/questions/${questionId}`,
+      );
+
+      expect(response.status).toBe(401);
+      expect(response.body).toEqual({
+        error: "Authentication required.",
+      });
+
+      expect(mockLoadQuestion).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ["LEARNER", users.LEARNER],
+      ["QUESTION_MANAGER", users.QUESTION_MANAGER],
+      ["ADMIN", users.ADMIN],
+    ] as const)(
+      "allows %s to access a question",
+      async (_role, user) => {
+        mockGetSessionUser.mockResolvedValue(user);
+
+        const response = await request(buildApp())
+          .get(`/api/questions/${questionId}`)
+          .set("Cookie", "sid=valid-session");
+
+        expect(response.status).toBe(200);
+        expect(response.body).toEqual({
+          question: mockQuestion,
+        });
+
+        expect(mockLoadQuestion).toHaveBeenCalledOnce();
+
+        expect(mockLoadQuestion.mock.calls[0][0].params).toEqual({
+          questionId,
+        });
+      },
+    );
   });
 });
