@@ -61,26 +61,26 @@ export default function ExamIntroPage() {
 
       <ul className="mt-4 list-noe space-y-1 pl-5">
         <li className="flex items-center gap-3">
-          <Check />
+          <Check aria-hidden="true" />
           <span>Random questions, different every attempt</span>
         </li>
         <li className="flex items-center gap-3">
-          <Check />
+          <Check aria-hidden="true" />
           <span>The exam is not time limited</span>
         </li>
         <li className="flex items-center gap-3">
-          <Check />
+          <Check aria-hidden="true" />
           <span>You can go back to questions you are unsure about</span>
         </li>
         <li className="flex items-center gap-3">
-          <Check />
+          <Check aria-hidden="true" />
           <span>At the end you get your score and the correct solutions</span>
         </li>
       </ul>
 
       {inProgressAttemptId && (
         <div className="flex items-center gap-4 mt-6 bg-accent-soft border border-accent-line rounded-control p-4 text-accent-fg">
-          <Info className="inline size-8" />
+          <Info className="inline size-8" aria-hidden="true" />
           <p>
             You have an exam in progress. Resume to continue where you left off.
           </p>

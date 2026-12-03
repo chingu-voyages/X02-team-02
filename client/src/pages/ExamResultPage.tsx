@@ -118,7 +118,7 @@ export default function ExamResultPage() {
               >
                 Retake the exam
               </Link>
-              <Link to="/journal" className="btn-secondary">
+              <Link to="/journal" className="btn-secondary text-center">
                 Back to journal
               </Link>
             </div>

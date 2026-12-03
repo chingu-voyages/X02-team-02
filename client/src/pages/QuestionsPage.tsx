@@ -124,7 +124,7 @@ export default function QuestionsPage() {
         </div>
 
         <Link to="/questions/new" className="btn-primary text-sm">
-          <Plus className="inline size-4" /> New Question
+          <Plus className="inline size-4" aria-hidden="true" /> New Question
         </Link>
       </div>
 

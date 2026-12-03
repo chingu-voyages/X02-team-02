@@ -227,7 +227,7 @@ export default function NewQuestionForm() {
                     onClick={() => remove(index)}
                     className="rounded-md px-3 py-2 border border-line-strong bg-surface text-accent enabled:hover:border-accent disabled:opacity-40"
                   >
-                    <X className="inline size-3.5" />
+                    <X className="inline size-3.5" aria-hidden="true" />
                   </button>
                 </div>
 

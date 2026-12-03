@@ -3,8 +3,7 @@ import { getExamsHistory } from "../api/exams";
 import type { ExamHistoryItem } from "@x02/shared";
 import { Link } from "react-router";
 import { scorePercent } from "../utils/utils";
-import { ChevronRight } from "lucide-react";
-import { Star } from "lucide-react";
+import { ChevronRight, Star } from "lucide-react";
 
 type Status = "loading" | "error" | "ready";
 
@@ -81,7 +80,10 @@ export default function JournalPage() {
                 <div className="bg-glow-soft border border-glow-line rounded-control p-5 flex flex-col justify-between">
                   <div className="flex justify-between mb-1">
                     <p className="eyebrow">Best score</p>
-                    <Star className="inline size-4 text-glow fill-glow" />
+                    <Star
+                      className="inline size-4 text-glow fill-glow"
+                      aria-hidden="true"
+                    />
                   </div>
 
                   <span className="num font-medium text-2xl text-glow-fg">
