@@ -38,7 +38,9 @@ model User {
   status               AccountStatus        @default(ACTIVE)
 
   questionsAuthored    Question[]           @relation("QuestionAuthor")
+  questionsEdited      Question[]           @relation("QuestionEditor")
   questionsReviewed    Question[]           @relation("QuestionReviewer")
+
   attempts             Attempt[]
 
   sessions             Session[]
@@ -105,16 +107,20 @@ model Question {
   category             String               @db.VarChar(100)
   difficulty           String?              @db.VarChar(50)
 
-  reviewStatus         QuestionReviewStatus @default(DRAFT) @map("review_status")
-  reviewedAt           DateTime?            @map("reviewed_at")
-  reviewedById         String?              @map("reviewed_by_id") @db.Uuid
-  flaggedAt            DateTime?            @map("flagged_at")
-  flaggedReason        String?              @map("flagged_reason")
-
   authorId             String               @map("author_id") @db.Uuid
   author               User                 @relation("QuestionAuthor", fields: [authorId], references: [id], onDelete: Restrict)
 
+  editedAt             DateTime?            @map("edited_at")
+  editedById           String?              @map("edited_by_id") @db.Uuid
+  editedBy             User?                @relation("QuestionEditor", fields: [editedById], references: [id], onDelete: SetNull)
+
+  reviewStatus         QuestionReviewStatus @default(DRAFT) @map("review_status")
+  reviewedAt           DateTime?            @map("reviewed_at")
+  reviewedById         String?              @map("reviewed_by_id") @db.Uuid
   reviewedBy           User?                @relation("QuestionReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  flaggedAt            DateTime?            @map("flagged_at")
+  flaggedReason        String?              @map("flagged_reason")
 
   attemptQuestions     AttemptQuestion[]
 
