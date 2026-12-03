@@ -1,10 +1,14 @@
 import { z } from "zod";
 
+
+// Text schemas
+
 const questionTextSchema = z.string().trim().min(1).max(5_000);
 
 const categorySchema = z.string().trim().min(1).max(100);
 
 const difficultySchema = z.string().trim().min(1).max(50).optional();
+
 
 // MULTIPLE_CHOICE
 
@@ -78,6 +82,7 @@ const multipleChoiceQuestionSchema = z
     }
   });
 
+
 // SHORT_ANSWER
 
 const shortAnswerContentSchema = z
@@ -105,6 +110,7 @@ const shortAnswerQuestionSchema = z
   })
   .strict();
 
+
 // ESSAY
 
 const essayContentSchema = z
@@ -129,13 +135,46 @@ const essayQuestionSchema = z
   })
   .strict();
 
+
+// Question schemas
+
 export const createQuestionSchema = z.discriminatedUnion("answerType", [
   multipleChoiceQuestionSchema,
   shortAnswerQuestionSchema,
   essayQuestionSchema,
 ]);
 
-export type CreateQuestionInput = z.infer<typeof createQuestionSchema>;
+export const editQuestionSchema = createQuestionSchema;
+
+export const reviewQuestionSchema = z
+  .object({
+    decision: z.enum(["APPROVED", "REJECTED"]),
+    feedback: z.string().trim().max(2_000).optional(),
+  })
+  .strict()
+  .superRefine((data, ctx) => {
+    if (data.decision === "REJECTED" && !data.feedback) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Feedback is required when rejecting a question.",
+        path: ["feedback"],
+      });
+    }
+  });
+
+// Types
+
+export type CreateQuestionInput = z.infer<
+  typeof createQuestionSchema
+>;
+
+export type EditQuestionInput = z.infer<
+  typeof editQuestionSchema
+>;
+
+export type ReviewQuestionInput = z.infer<
+  typeof reviewQuestionSchema
+>;
 
 export type QuestionReviewStatus =
   "DRAFT" | "PENDING" | "APPROVED" | "REJECTED" | "FLAGGED";
@@ -182,6 +221,10 @@ export type QuestionDetail = CreateQuestionInput & {
   id: string;
   createdAt: string;
   updatedAt: string;
+  editedAt?: string | null;
+  editedById?: string | null;
+  reviewedAt?: string | null;
+  reviewedById?: string | null;
   reviewStatus: QuestionReviewStatus;
   author: { username: string };
 };
