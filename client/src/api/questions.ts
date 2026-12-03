@@ -2,6 +2,7 @@ import { apiFetch } from "./client.ts";
 import type {
   CreateQuestionInput,
   CreateQuestionResponse,
+  GetQuestionsParams,
   LoadQuestionsResponse,
   GetQuestionDetailsResponse,
 } from "@x02/shared";
@@ -13,8 +14,23 @@ export const createQuestion = (body: CreateQuestionInput) => {
   });
 };
 
-export async function getQuestions(): Promise<LoadQuestionsResponse> {
-  return apiFetch<LoadQuestionsResponse>("/questions");
+export async function getQuestions({
+  page = 1,
+  limit = 20,
+  status,
+}: GetQuestionsParams = {}): Promise<LoadQuestionsResponse> {
+  const params = new URLSearchParams({
+    page: String(page),
+    limit: String(limit),
+  });
+
+  if (status && status !== "ALL") {
+    params.set("status", status);
+  }
+
+  return apiFetch<LoadQuestionsResponse>(
+    `/questions?${params.toString()}`,
+  );
 }
 
 export async function getQuestionDetails(

@@ -3,6 +3,20 @@ import { prisma } from "../../db/prisma.js";
 import { validateCreateQuestion } from "./question-validation.js";
 import { attemptIdSchema, type QuestionDetail } from "@x02/shared";
 
+const QUESTION_STATUSES = [
+  "DRAFT",
+  "PENDING",
+  "APPROVED",
+  "REJECTED",
+  "FLAGGED",
+] as const;
+
+type QueryStatus = (typeof QUESTION_STATUSES)[number];
+
+function isQuestionStatus(value: string): value is QueryStatus {
+  return QUESTION_STATUSES.includes(value as QueryStatus);
+}
+
 export async function createQuestion(
   req: Request,
   res: Response,
@@ -100,9 +114,7 @@ export async function loadQuestions(
     value: unknown,
     defaultValue: number,
   ): number | null => {
-    if (value === undefined) {
-      return defaultValue;
-    }
+    if (value === undefined) return defaultValue;
 
     if (typeof value !== "string" || value.trim() === "") {
       return null;
@@ -110,37 +122,49 @@ export async function loadQuestions(
 
     const parsed = Number(value);
 
-    return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
+    return Number.isSafeInteger(parsed) && parsed > 0
+      ? parsed
+      : null;
   };
 
   const page = parseQueryNumber(req.query?.page, DEFAULT_PAGE);
   const limit = parseQueryNumber(req.query?.limit, DEFAULT_LIMIT);
+  const rawStatus = req.query?.status;
 
-  if (page === null || limit === null || limit > MAX_LIMIT) {
+  const validStatus =
+    rawStatus === undefined ||
+    (typeof rawStatus === "string" &&
+      isQuestionStatus(rawStatus));
+
+  if (
+    page === null ||
+    limit === null ||
+    limit > MAX_LIMIT ||
+    !validStatus
+  ) {
     res.status(400).json({
-      error: "Invalid pagination parameters.",
-      fieldErrors: [
-        ...(page === null
-          ? [{ field: "page", message: "Page must be a positive integer." }]
-          : []),
-        ...(limit === null || limit > MAX_LIMIT
-          ? [
-              {
-                field: "limit",
-                message: `Limit must be a positive integer no greater than ${MAX_LIMIT}.`,
-              },
-            ]
-          : []),
-      ],
+      error: "Invalid pagination or filter parameters.",
     });
     return;
   }
 
+  const status =
+    typeof rawStatus === "string"
+      ? rawStatus
+      : undefined;
+
   const skip = (page - 1) * limit;
-  const where = user.role === "ADMIN" ? {} : { authorId: user.id };
+
+  const baseWhere =
+    user.role === "ADMIN" ? {} : { authorId: user.id };
+
+  const where = {
+    ...baseWhere,
+    ...(status ? { reviewStatus: status } : {}),
+  };
 
   try {
-    const [questions, total] = await Promise.all([
+    const [questions, total, groupedCounts] = await Promise.all([
       prisma.question.findMany({
         where,
         orderBy: [{ createdAt: "desc" }, { id: "asc" }],
@@ -159,8 +183,27 @@ export async function loadQuestions(
           author: { select: { username: true } },
         },
       }),
+
       prisma.question.count({ where }),
+
+      prisma.question.groupBy({
+        by: ["reviewStatus"],
+        where: baseWhere,
+        _count: { _all: true },
+      }),
     ]);
+
+    const statusCounts: Record<QueryStatus, number> = {
+      DRAFT: 0,
+      PENDING: 0,
+      APPROVED: 0,
+      REJECTED: 0,
+      FLAGGED: 0,
+    };
+
+    groupedCounts.forEach((item) => {
+      statusCounts[item.reviewStatus] = item._count._all;
+    });
 
     res.status(200).json({
       questions,
@@ -170,6 +213,7 @@ export async function loadQuestions(
         total,
         totalPages: Math.ceil(total / limit),
       },
+      statusCounts,
     });
   } catch (error) {
     console.error("Failed to load questions:", error);
