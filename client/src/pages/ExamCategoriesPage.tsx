@@ -26,7 +26,7 @@ export default function ExamCategoriesPage() {
 
   return (
     <section>
-      <h2 className="mb-4 text-xl font-semibold">Choose a practice exam</h2>
+      <h1 className="mb-4 text-xl font-semibold">Choose a practice exam</h1>
       <p className="mb-8 mt-1 text-fg-muted">
         Pick the certification you want to practice for.
       </p>
@@ -44,12 +44,12 @@ export default function ExamCategoriesPage() {
           {categories.map((category) => (
             <li
               key={category}
-              className="flex flex-col items-center gap-6 rounded border border-line p-4"
+              className="flex flex-col items-center gap-6 rounded-card border border-line bg-surface p-5 shadow-card sm:p-8"
             >
               <h3 className="text-lg font-semibold">{category}</h3>
               <Link
                 to={`/exams/${encodeURIComponent(category)}/start`}
-                className="btn-secondary mt-auto w-full text-center"
+                className="btn-secondary w-full"
               >
                 Start
               </Link>

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams, useNavigate } from "react-router";
 import { ApiError } from "../api/client.ts";
 import { getInProgressExam, startExam } from "../api/exams.ts";
+import { Info, Check } from "lucide-react";
 
 export default function ExamIntroPage() {
   const { category } = useParams<{ category: string }>();
@@ -55,20 +56,35 @@ export default function ExamIntroPage() {
   const startBtn = inProgressAttemptId ? "Resume exam" : "Begin exam";
 
   return (
-    <section className="mx-auto max-w-md">
-      <h2 className="text-xl font-semibold">{category} practice test</h2>
+    <section className="mx-auto max-w-lg rounded-card border border-line bg-surface p-5 shadow-card sm:p-8">
+      <h1 className="text-xl">{category} practice test</h1>
 
-      <ul className="mt-4 list-disc space-y-1 pl-5">
-        <li>Random questions, different every attempt</li>
-        <li>The exam is not time limited</li>
-        <li>You can go back to questions you are unsure about</li>
-        <li>At the end you get your score and the correct solutions</li>
+      <ul className="mt-4 list-noe space-y-1 pl-5">
+        <li className="flex items-center gap-3">
+          <Check />
+          <span>Random questions, different every attempt</span>
+        </li>
+        <li className="flex items-center gap-3">
+          <Check />
+          <span>The exam is not time limited</span>
+        </li>
+        <li className="flex items-center gap-3">
+          <Check />
+          <span>You can go back to questions you are unsure about</span>
+        </li>
+        <li className="flex items-center gap-3">
+          <Check />
+          <span>At the end you get your score and the correct solutions</span>
+        </li>
       </ul>
 
       {inProgressAttemptId && (
-        <p className="mt-4">
-          You have an exam in progress. Resume to continue where you left off.
-        </p>
+        <div className="flex items-center gap-4 mt-6 bg-accent-soft border border-accent-line rounded-control p-4 text-accent-fg">
+          <Info className="inline size-8" />
+          <p>
+            You have an exam in progress. Resume to continue where you left off.
+          </p>
+        </div>
       )}
 
       {message && (

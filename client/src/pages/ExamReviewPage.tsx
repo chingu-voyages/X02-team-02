@@ -83,30 +83,31 @@ export default function ExamReviewPage() {
   }
 
   return (
-    <section className="mx-auto max-w-2xl">
-      <h2
-        className="text-xl font-semibold text-center outline-none"
+    <section className="mx-auto max-w-2xl rounded-card border border-line bg-surface p-5 shadow-card sm:p-8">
+      <h1
+        className="text-xl text-center outline-none"
         ref={headingRef}
         tabIndex={-1}
       >
         Review your answers
-      </h2>
+      </h1>
       {status === "loading" && <p role="status">Loading review...</p>}
       {status === "error" && <p role="alert">{message}</p>}
       {status === "ready" && attempt && (
         <>
           <p className="mt-2 text-fg-muted text-center">
-            {answeredCount} out of {attempt.questions.length} answered
+            <span className="text-accent font-bold">{answeredCount}</span> out
+            of {attempt.questions.length} answered
           </p>
           <ul className="mt-8 flex flex-wrap justify-center gap-3">
             {attempt.questions.map((q) => (
               <li key={q.id}>
                 <Link
                   to={`/exams/${attemptId}/questions/${q.position}`}
-                  className={`flex h-12 w-12 items-center justify-center rounded border ${
+                  className={`flex h-12 w-12 items-center justify-center rounded-tile border hover:shadow-raised ${
                     isAnswered(q)
-                      ? "border-line bg-page"
-                      : "border-warning-line bg-warning-soft"
+                      ? "border-line-strong bg-accent-soft text-accent hover:border-accent"
+                      : "border-warning-line bg-warning-soft text-warning-fg hover:border-warning-fg"
                   }`}
                 >
                   {q.position}{" "}
@@ -117,8 +118,21 @@ export default function ExamReviewPage() {
               </li>
             ))}
           </ul>
+          <div
+            aria-hidden="true"
+            className="flex justify-center gap-5 text-[13px] text-fg-muted mt-5"
+          >
+            <span className="flex items-center gap-1.5">
+              <i className="size-3 rounded border border-line-strong bg-accent-soft" />{" "}
+              Answered
+            </span>
+            <span className="flex items-center gap-1.5">
+              <i className="size-3 rounded border border-warning-line bg-warning-soft" />{" "}
+              Unanswered
+            </span>
+          </div>
           {unanswered.length > 0 && (
-            <p className="mt-6 text-center">
+            <p className="mt-6 text-center text-fg-muted">
               {unanswered.length}{" "}
               {unanswered.length === 1 ? "question is" : "questions are"}{" "}
               unanswered. You can still submit.
@@ -129,7 +143,7 @@ export default function ExamReviewPage() {
               {message}
             </p>
           )}
-          <div className="mt-8 flex gap-3 justify-center">
+          <div className="mt-10 flex gap-3 justify-center">
             <button
               type="button"
               className="btn-primary"
@@ -140,7 +154,7 @@ export default function ExamReviewPage() {
             </button>
             <button
               type="button"
-              className="btn-neutral"
+              className="btn-secondary"
               disabled={isSubmitting}
               onClick={() =>
                 navigate(`/exams/${attemptId}/questions/${backToQuestion}`)

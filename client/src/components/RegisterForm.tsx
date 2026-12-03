@@ -46,18 +46,23 @@ export default function RegisterForm() {
     } catch (error) {
       if (error instanceof ApiError) {
         if (error.status === 409) {
-          const conflictField: ServerField | null =
-            error.message.toLowerCase().includes("username")
-              ? "username"
-              : error.message.toLowerCase().includes("email")
-                ? "email"
-                : null;
+          const conflictField: ServerField | null = error.message
+            .toLowerCase()
+            .includes("username")
+            ? "username"
+            : error.message.toLowerCase().includes("email")
+              ? "email"
+              : null;
 
           if (conflictField) {
-            setError(conflictField, {
-              type: "server",
-              message: error.message,
-            }, { shouldFocus: true });
+            setError(
+              conflictField,
+              {
+                type: "server",
+                message: error.message,
+              },
+              { shouldFocus: true },
+            );
             return;
           }
         }
@@ -106,15 +111,11 @@ export default function RegisterForm() {
           {...register("username")}
           aria-invalid={!!errors.username}
           aria-describedby="username-error"
-          className="field focus-ring"
+          className="field"
           placeholder="Your name"
         />
         {errors?.username && (
-          <p
-            id="username-error"
-            role="alert"
-            className="mt-1 text-sm text-red-600"
-          >
+          <p id="username-error" role="alert" className="field-error">
             {errors.username.message}
           </p>
         )}
@@ -129,15 +130,11 @@ export default function RegisterForm() {
           {...register("email")}
           aria-invalid={!!errors.email}
           aria-describedby="email-error"
-          className="field focus-ring"
+          className="field"
           placeholder="example@domain.com"
         />
         {errors?.email && (
-          <p
-            id="email-error"
-            role="alert"
-            className="mt-1 text-sm text-red-600"
-          >
+          <p id="email-error" role="alert" className="field-error">
             {errors.email.message}
           </p>
         )}
@@ -152,14 +149,10 @@ export default function RegisterForm() {
           {...register("password")}
           aria-invalid={!!errors.password}
           aria-describedby="password-error"
-          className="field focus-ring"
+          className="field"
         />
         {errors?.password && (
-          <p
-            id="password-error"
-            role="alert"
-            className="mt-1 text-sm text-red-600"
-          >
+          <p id="password-error" role="alert" className="field-error">
             {errors.password.message}
           </p>
         )}
@@ -174,21 +167,17 @@ export default function RegisterForm() {
           {...register("confirmPassword")}
           aria-invalid={!!errors.confirmPassword}
           aria-describedby="confirmPassword-error"
-          className="field focus-ring"
+          className="field"
         />
         {errors?.confirmPassword && (
-          <p
-            id="confirmPassword-error"
-            role="alert"
-            className="mt-1 text-sm text-red-600"
-          >
+          <p id="confirmPassword-error" role="alert" className="field-error">
             {errors.confirmPassword.message}
           </p>
         )}
       </div>
 
       {errors.root?.server && (
-        <p role="alert" className="mt-1 text-sm text-red-600">
+        <p role="alert" className="field-error">
           {errors.root.server.message}
         </p>
       )}
@@ -196,7 +185,7 @@ export default function RegisterForm() {
       <button
         type="submit"
         disabled={isSubmitting}
-        className="w-full btn-primary focus-ring mt-3"
+        className="w-full btn-primary mt-3"
       >
         Register
       </button>

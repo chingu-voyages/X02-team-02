@@ -4,6 +4,7 @@ import { getQuestions } from "../api/questions.ts";
 import type { LoadedQuestion, QuestionReviewStatus } from "@x02/shared";
 import { useAuth } from "../auth/useAuth.ts";
 import { statusStyles, statusLabels } from "../utils/utils.ts";
+import { ChevronRight, Plus } from "lucide-react";
 
 type StatusFilter = QuestionReviewStatus | "ALL";
 
@@ -46,10 +47,10 @@ export default function QuestionsPage() {
 
   useEffect(() => {
     let ignore = false;
-  
+
     setIsLoading(true);
     setError(null);
-  
+
     getQuestions({
       page,
       limit: PAGE_SIZE,
@@ -57,7 +58,7 @@ export default function QuestionsPage() {
     })
       .then((data) => {
         if (ignore) return;
-  
+
         setQuestions(data.questions);
         setPagination(data.pagination);
         setStatusCounts(data.statusCounts ?? {});
@@ -70,7 +71,7 @@ export default function QuestionsPage() {
       .finally(() => {
         if (!ignore) setIsLoading(false);
       });
-  
+
     return () => {
       ignore = true;
     };
@@ -82,7 +83,7 @@ export default function QuestionsPage() {
 
   function countFor(value: StatusFilter) {
     if (value === "ALL") return pagination.total;
-  
+
     return statusCounts[value] ?? 0;
   }
 
@@ -91,15 +92,11 @@ export default function QuestionsPage() {
 
   return (
     <section>
-      <h2
-        className="mb-4 text-xl font-semibold outline-none"
-        ref={headingRef}
-        tabIndex={-1}
-      >
+      <h1 className="mb-4 text-xl outline-none" ref={headingRef} tabIndex={-1}>
         {isAdmin ? "Questions" : "My questions"}
-      </h2>
+      </h1>
 
-      <div className="mb-6 flex flex-wrap justify-between items-center gap-3">
+      <div className="mb-6 flex flex-wrap justify-between items-center gap-4">
         <div
           role="group"
           aria-label="Filter by status"
@@ -114,10 +111,10 @@ export default function QuestionsPage() {
                 setStatusFilter(option.value);
                 setPage(1);
               }}
-              className={`rounded-full border px-4 py-1.5 text-sm focus-ring ${
+              className={`rounded-full px-4 py-1.5 text-sm focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/30 transition ${
                 statusFilter === option.value
-                  ? "border-accent-line bg-accent-soft text-accent-fg"
-                  : "border-line-strong bg-page text-fg hover:bg-surface"
+                  ? "bg-accent text-white font-bold"
+                  : "bg-surface border border-line text-fg-muted hover:border-accent"
               }`}
             >
               {option.label}
@@ -126,8 +123,8 @@ export default function QuestionsPage() {
           ))}
         </div>
 
-        <Link to="/questions/new" className="btn-secondary text-sm focus-ring">
-          + New Question
+        <Link to="/questions/new" className="btn-primary text-sm">
+          <Plus className="inline size-4" /> New Question
         </Link>
       </div>
 
@@ -144,13 +141,13 @@ export default function QuestionsPage() {
         {!isLoading && !error && questions.length > 0 && (
           <table className="w-full table-fixed border-separate border-spacing-y-2 text-left">
             <thead>
-              <tr className="text-sm text-fg-muted">
-                <th className="px-4 pb-1 font-normal">Question</th>
-                <th className="hidden w-32 truncate px-4 pb-1 font-normal sm:table-cell">
+              <tr className="eyebrow">
+                <th className="px-4 pb-1">Question</th>
+                <th className="hidden w-32 truncate px-4 pb-1 sm:table-cell">
                   Category
                 </th>
-                <th className="w-28 px-4 pb-1 font-normal">Status</th>
-                <th className="w-32 hidden px-4 pb-1 font-normal md:table-cell">
+                <th className="w-28 px-4 pb-1">Status</th>
+                <th className="w-36 hidden px-4 pb-1 md:table-cell">
                   {isAdmin ? "Submitted by" : "Submitted on"}
                 </th>
                 <th className="w-10 sm:w-28 px-4 pb-1">
@@ -160,7 +157,7 @@ export default function QuestionsPage() {
             </thead>
             <tbody>
               {questions.map((question) => (
-                <tr key={question.id}>
+                <tr key={question.id} className="group cursor-pointer">
                   <td className="cell truncate">{question.content.text}</td>
                   <td
                     title={question.category}
@@ -170,7 +167,7 @@ export default function QuestionsPage() {
                   </td>
                   <td className="cell">
                     <span
-                      className={`rounded-full border px-2 py-0.5 text-sm ${statusStyles[question.reviewStatus]}`}
+                      className={`badge ${statusStyles[question.reviewStatus]}`}
                     >
                       {statusLabels[question.reviewStatus]}
                     </span>
@@ -183,13 +180,13 @@ export default function QuestionsPage() {
                           month: "short",
                         })}
                   </td>
-                  <td className="cell text-right">
-                    <Link
-                      to={`/questions/${question.id}`}
-                      className="text-fg-muted hover:text-fg focus-ring"
-                    >
+                  <td className="cell text-right text-accent font-medium hover:text-accent-hover">
+                    <Link to={`/questions/${question.id}`}>
                       <span className="sr-only sm:not-sr-only">Details</span>{" "}
-                      <span aria-hidden="true">&gt;</span>
+                      <ChevronRight
+                        aria-hidden="true"
+                        className="inline size-4 transition-transform group-hover:translate-x-0.5"
+                      />
                     </Link>
                   </td>
                 </tr>
@@ -204,7 +201,7 @@ export default function QuestionsPage() {
           >
             <button
               type="button"
-              className="btn-neutral"
+              className="btn-secondary"
               disabled={page <= 1}
               onClick={() => setPage((current) => current - 1)}
             >
@@ -217,7 +214,7 @@ export default function QuestionsPage() {
 
             <button
               type="button"
-              className="btn-neutral"
+              className="btn-secondary"
               disabled={page >= pagination.totalPages}
               onClick={() => setPage((current) => current + 1)}
             >

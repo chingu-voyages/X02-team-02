@@ -1,12 +1,13 @@
 import { Outlet, NavLink, Link, useNavigate } from "react-router";
 import { useState } from "react";
 import { useAuth } from "../auth/useAuth.ts";
+import logo from "../assets/logos/thejobhackers_fb_white_300_pixels_transparent.png";
 
 const adminLinks = [
   { label: "Dashboard", to: "/dashboard", end: true },
   { label: "Exams", to: "/exams", end: true },
   { label: "Questions", to: "/questions", end: false },
-  { label: "Users", to: "#", end: false },
+  // { label: "Users", to: "#", end: false },
   // { label: "Reports", to: "#", end: false },
 ];
 
@@ -37,10 +38,13 @@ export default function Layout() {
 
   return (
     <div className="flex flex-col h-dvh">
-      <header className="lg:mb-4 border-b border-line">
-        <div className="container mx-auto flex justify-between items-center p-2">
-          <Link to="/">
-            <h1>Logo</h1>
+      <header className="lg:mb-4 bg-nav">
+        <div className="container mx-auto flex justify-between items-center px-2">
+          <Link
+            to="/"
+            className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+          >
+            <img src={logo} alt="The Job Hackers" className="h-16 w-auto" />
           </Link>
 
           <nav
@@ -48,11 +52,26 @@ export default function Layout() {
             className="flex flex-wrap items-center justify-between gap-3"
           >
             {links.map((link) => (
-              <NavLink key={link.label} to={link.to} end={link.end}>
+              <NavLink
+                key={link.label}
+                to={link.to}
+                end={link.end}
+                className={({ isActive }) =>
+                  `rounded-full px-3.5 py-2 text-[15px] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 ${
+                    isActive
+                      ? "bg-white/15 font-bold text-white"
+                      : "text-nav-fg hover:bg-white/10 hover:text-white"
+                  }`
+                }
+              >
                 {link.label}
               </NavLink>
             ))}
-            <button type="button" onClick={onLogout}>
+            <button
+              type="button"
+              onClick={onLogout}
+              className="rounded-full px-3.5 py-2 text-[15px] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 text-nav-fg-muted hover:bg-white/10 hover:text-white"
+            >
               Logout
             </button>
           </nav>
@@ -60,7 +79,7 @@ export default function Layout() {
       </header>
       <main className="mx-auto w-full max-w-5xl p-5">
         {logoutError && (
-          <p role="alert" className="mt-1 text-sm text-red-600 text-center">
+          <p role="alert" className="field-error text-center">
             {logoutError}
           </p>
         )}
