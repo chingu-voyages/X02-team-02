@@ -43,7 +43,7 @@ export default function ResetPasswordForm({ token }: { token: string }) {
         <p className="text-sm text-fg">
           Your password has been reset successfully.
         </p>
-        <Link to="/login" className="inline-block btn-primary focus-ring">
+        <Link to="/login" className="inline-block btn-primary">
           Log in
         </Link>
       </div>
@@ -63,14 +63,10 @@ export default function ResetPasswordForm({ token }: { token: string }) {
           {...register("password")}
           aria-invalid={!!errors.password}
           aria-describedby="password-error"
-          className="field focus-ring"
+          className="field"
         />
         {errors.password && (
-          <p
-            id="password-error"
-            role="alert"
-            className="mt-1 text-sm text-red-600"
-          >
+          <p id="password-error" role="alert" className="field-error">
             {errors.password.message}
           </p>
         )}
@@ -87,21 +83,17 @@ export default function ResetPasswordForm({ token }: { token: string }) {
           {...register("confirmPassword")}
           aria-invalid={!!errors.confirmPassword}
           aria-describedby="confirmPassword-error"
-          className="field focus-ring"
+          className="field"
         />
         {errors.confirmPassword && (
-          <p
-            id="confirmPassword-error"
-            role="alert"
-            className="mt-1 text-sm text-red-600"
-          >
+          <p id="confirmPassword-error" role="alert" className="field-error">
             {errors.confirmPassword.message}
           </p>
         )}
       </div>
 
       {errors.root?.server && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="field-error">
           {errors.root.server.message}
         </p>
       )}
@@ -109,7 +101,7 @@ export default function ResetPasswordForm({ token }: { token: string }) {
       <button
         type="submit"
         disabled={isSubmitting}
-        className="cursor-pointer w-full btn-primary focus-ring"
+        className="cursor-pointer w-full btn-primary"
       >
         {isSubmitting ? "Resetting..." : "Reset password"}
       </button>

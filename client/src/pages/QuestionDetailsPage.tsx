@@ -49,13 +49,9 @@ export default function QuestionDetailsPage() {
 
   return (
     <section>
-      <h2
-        className="text-xl font-semibold outline-none mb-6"
-        ref={headingRef}
-        tabIndex={-1}
-      >
+      <h1 className="text-xl outline-none mb-6" ref={headingRef} tabIndex={-1}>
         Question details
-      </h2>
+      </h1>
       {status === "loading" && <p role="status">Loading question details...</p>}
       {status === "error" && <p role="alert">{message}</p>}
       {status === "ready" && question && (
@@ -63,15 +59,15 @@ export default function QuestionDetailsPage() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8">
             <div className="md:col-span-2">
               {/* Question */}
-              <h3 className="text-sm text-fg-muted mb-1">Question</h3>
-              <div className="rounded-lg bg-surface border border-line p-4 mb-4">
+              <h2 className="eyebrow mb-1">Question</h2>
+              <div className="rounded-control bg-surface border border-line p-4 mb-4">
                 {question.content.text}
               </div>
               {/* Answers */}
               {question.answerType === "SHORT_ANSWER" && (
                 <>
-                  <h3 className="text-sm text-fg-muted mb-1">Correct answer</h3>
-                  <div className="rounded-lg bg-success-soft border border-success-line text-success-fg p-4">
+                  <h2 className="eyebrow mb-1">Correct answer</h2>
+                  <div className="rounded-control bg-success-soft border border-success-line text-success-fg p-4">
                     <p>{question.answerKey.acceptedAnswers[0]}</p>
                     {question.answerKey.acceptedAnswers.length > 1 && (
                       <p className="mt-2 text-sm">
@@ -84,7 +80,7 @@ export default function QuestionDetailsPage() {
               )}
               {question.answerType === "MULTIPLE_CHOICE" && (
                 <>
-                  <h3 className="text-sm text-fg-muted mb-1">Answer options</h3>
+                  <h2 className="eyebrow mb-1">Answer options</h2>
                   <ul className="flex flex-col gap-2">
                     {question.content.options.map((o) => {
                       const isCorrect =
@@ -92,12 +88,14 @@ export default function QuestionDetailsPage() {
                       return (
                         <li
                           key={o.id}
-                          className={`rounded border p-3 flex justify-between ${isCorrect ? "bg-success-soft border-success-line text-success-fg" : "border-line"}`}
+                          className={`rounded-control border px-4 py-3 flex justify-between ${isCorrect ? "bg-success-soft border-success-line text-success-fg" : "bg-surface border-line"}`}
                         >
                           <div className="flex gap-4">
                             <span
                               className={
-                                isCorrect ? "text-success-fg" : "text-fg-muted"
+                                isCorrect
+                                  ? "text-success-fg font-bold"
+                                  : "text-fg-muted font-bold"
                               }
                             >
                               {o.id.toUpperCase()}
@@ -105,7 +103,7 @@ export default function QuestionDetailsPage() {
                             <span>{o.text}</span>
                           </div>
                           {isCorrect && (
-                            <span>
+                            <span className="font-bold">
                               <span aria-hidden="true">✓ </span> Correct
                             </span>
                           )}
@@ -117,35 +115,33 @@ export default function QuestionDetailsPage() {
               )}
             </div>
 
-            <dl className="md:col-span-1 rounded-lg bg-surface border border-line p-4">
+            <dl className="md:col-span-1 rounded-control bg-surface border border-line p-5">
               <div className="mb-4">
-                <dt className="text-sm text-fg-muted mb-1">Status</dt>
-                <dd
-                  className={`inline border rounded-full px-4 py-1.5 text-sm ${statusStyles[question.reviewStatus]}`}
-                >
+                <dt className="eyebrow mb-1">Status</dt>
+                <dd className={`badge ${statusStyles[question.reviewStatus]}`}>
                   {statusLabels[question.reviewStatus]}
                 </dd>
               </div>
 
               <div className="mb-4">
-                <dt className="text-sm text-fg-muted">Category</dt>
+                <dt className="eyebrow">Category</dt>
                 <dd>{question.category}</dd>
               </div>
 
               <div className="mb-4">
-                <dt className="text-sm text-fg-muted">Answer type</dt>
+                <dt className="eyebrow">Answer type</dt>
                 <dd>{answerTypeLabels[question.answerType]}</dd>
               </div>
 
               {isAdmin && (
                 <div className="mb-4">
-                  <dt className="text-sm text-fg-muted">Submitted by</dt>
+                  <dt className="eyebrow">Submitted by</dt>
                   <dd>{question.author.username}</dd>
                 </div>
               )}
 
               <div>
-                <dt className="text-sm text-fg-muted">Submitted on</dt>
+                <dt className="eyebrow">Submitted on</dt>
                 <time>
                   {new Date(question?.createdAt).toLocaleString("en-GB", {
                     day: "numeric",
@@ -158,7 +154,7 @@ export default function QuestionDetailsPage() {
           </div>
 
           <div className="flex flex-col-reverse items-start md:flex-row md:items-center md:justify-between gap-4 mt-8">
-            <Link to="/questions" className="btn-neutral">
+            <Link to="/questions" className="btn-secondary">
               Back to questions
             </Link>
             {isAdmin && (
@@ -170,7 +166,7 @@ export default function QuestionDetailsPage() {
                 <button type="button" disabled className="btn-danger">
                   Reject
                 </button>
-                <button type="button" disabled className="btn-neutral">
+                <button type="button" disabled className="btn-secondary">
                   Edit
                 </button>
                 <button type="button" disabled className="btn-primary">

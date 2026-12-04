@@ -19,6 +19,7 @@ import {
 } from "../api/questionMapper.ts";
 import { ApiError } from "../api/client.ts";
 import { useNavigate } from "react-router";
+import { X } from "lucide-react";
 
 type MultipleChoiceValues = Extract<
   QuestionFormValues,
@@ -129,7 +130,7 @@ export default function NewQuestionForm() {
             {...register("category")}
             aria-invalid={!!errors.category}
             aria-describedby="category-error"
-            className="field focus-ring"
+            className="field"
           >
             <option value="">Select a category</option>
             <option value="PSM">PSM</option>
@@ -137,11 +138,7 @@ export default function NewQuestionForm() {
           </select>
 
           {errors?.category && (
-            <p
-              id="category-error"
-              role="alert"
-              className="mt-1 text-sm text-red-600"
-            >
+            <p id="category-error" role="alert" className="field-error">
               {errors.category.message}
             </p>
           )}
@@ -157,18 +154,14 @@ export default function NewQuestionForm() {
             {...register("answerType")}
             aria-invalid={!!errors.answerType}
             aria-describedby="answerType-error"
-            className="field focus-ring"
+            className="field"
           >
             <option value="MULTIPLE_CHOICE">Multiple choice</option>
             <option value="SHORT_ANSWER">Short answer</option>
           </select>
 
           {errors?.answerType && (
-            <p
-              id="answerType-error"
-              role="alert"
-              className="mt-1 text-sm text-red-600"
-            >
+            <p id="answerType-error" role="alert" className="field-error">
               {errors.answerType.message}
             </p>
           )}
@@ -188,15 +181,11 @@ export default function NewQuestionForm() {
           aria-describedby="questionText-error"
           rows={5}
           placeholder="Write your question here..."
-          className="field focus-ring"
+          className="field min-h-28"
         ></textarea>
 
         {errors?.questionText && (
-          <p
-            id="questionText-error"
-            role="alert"
-            className="mt-1 text-sm text-red-600"
-          >
+          <p id="questionText-error" role="alert" className="field-error">
             {errors.questionText.message}
           </p>
         )}
@@ -221,7 +210,7 @@ export default function NewQuestionForm() {
                       deps: "options",
                     })}
                     aria-label={`Option ${letter} is correct`}
-                    className="size-5 shrink-0 focus-ring"
+                    className="size-5 shrink-0"
                   />
                   <input
                     type="text"
@@ -229,21 +218,21 @@ export default function NewQuestionForm() {
                     aria-label={`Option ${letter} text`}
                     aria-invalid={!!optionErrors?.[index]?.text}
                     placeholder={`Option ${letter}`}
-                    className="field focus-ring"
+                    className="field"
                   />
                   <button
                     type="button"
                     aria-label={`Remove option ${letter}`}
                     disabled={fields.length <= MIN_OPTIONS}
                     onClick={() => remove(index)}
-                    className="rounded-md border border-line-strong bg-page px-3 py-2 text-fg hover:bg-surface disabled:opacity-40 focus-ring"
+                    className="rounded-md px-3 py-2 border border-line-strong bg-surface text-accent enabled:hover:border-accent disabled:opacity-40"
                   >
-                    x
+                    <X className="inline size-3.5" aria-hidden="true" />
                   </button>
                 </div>
 
                 {optionErrors?.[index]?.text && (
-                  <p role="alert" className="text-sm text-red-600">
+                  <p role="alert" className="field-error">
                     {optionErrors[index].text.message}
                   </p>
                 )}
@@ -253,7 +242,7 @@ export default function NewQuestionForm() {
 
           {/* Array-level errors */}
           {optionErrors?.root && (
-            <p role="alert" className="text-sm text-red-600">
+            <p role="alert" className="field-error">
               {optionErrors.root.message}
             </p>
           )}
@@ -263,7 +252,7 @@ export default function NewQuestionForm() {
             type="button"
             disabled={fields.length >= MAX_OPTIONS}
             onClick={() => append({ text: "", isCorrect: false })}
-            className="text-sm font-medium text-accent-fg hover:underline disabled:opacity-40 focus-ring"
+            className="text-sm font-medium text-accent-fg hover:underline disabled:opacity-40"
           >
             + Add option
           </button>
@@ -282,15 +271,11 @@ export default function NewQuestionForm() {
             aria-describedby="modelAnswer-error"
             rows={3}
             placeholder="What would a correct answer look like?"
-            className="field focus-ring"
+            className="field"
           />
 
           {modelAnswerError && (
-            <p
-              id="modelAnswer-error"
-              role="alert"
-              className="mt-1 text-sm text-red-600"
-            >
+            <p id="modelAnswer-error" role="alert" className="field-error">
               {modelAnswerError.message}
             </p>
           )}
@@ -298,25 +283,17 @@ export default function NewQuestionForm() {
       )}
 
       {errors.root?.server && (
-        <p className="text-sm text-red-600" role="alert">
+        <p className="field-error" role="alert">
           {errors.root.server.message}
         </p>
       )}
 
       {/* Form actions */}
       <div className="flex gap-3">
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="btn-primary focus-ring"
-        >
+        <button type="submit" disabled={isSubmitting} className="btn-primary">
           Submit question
         </button>
-        <button
-          type="button"
-          onClick={onCancel}
-          className="btn-neutral focus-ring"
-        >
+        <button type="button" onClick={onCancel} className="btn-secondary">
           Cancel
         </button>
       </div>

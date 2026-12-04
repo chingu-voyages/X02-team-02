@@ -14,6 +14,7 @@
     "@hookform/resolvers": "^6.0.0",
     "@tailwindcss/vite": "^4.3.3",
     "@x02/shared": "workspace:*",
+    "lucide-react": "^1.87.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-hook-form": "^7.90.0",

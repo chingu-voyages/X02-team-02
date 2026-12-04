@@ -227,7 +227,7 @@ export default function PracticeExamPage() {
             <button type="button" className="btn-primary" onClick={start}>
               Start another quiz
             </button>
-            <Link to="/" className="btn-neutral">
+            <Link to="/" className="btn-secondary">
               Home
             </Link>
           </div>
