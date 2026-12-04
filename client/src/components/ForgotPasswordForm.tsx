@@ -63,18 +63,18 @@ export default function ForgotPasswordForm() {
           {...register("email")}
           aria-invalid={!!errors.email}
           aria-describedby="email-error"
-          className="field focus-ring"
+          className="field"
           placeholder="example@domain.com"
         />
         {errors.email && (
-          <p id="email-error" role="alert" className="mt-1 text-sm text-red-600">
+          <p id="email-error" role="alert" className="field-error">
             {errors.email.message}
           </p>
         )}
       </div>
 
       {errors.root?.server && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="field-error">
           {errors.root.server.message}
         </p>
       )}
@@ -82,7 +82,7 @@ export default function ForgotPasswordForm() {
       <button
         type="submit"
         disabled={isSubmitting}
-        className="cursor-pointer w-full btn-primary focus-ring"
+        className="cursor-pointer w-full btn-primary"
       >
         {isSubmitting ? "Sending..." : "Send reset link"}
       </button>

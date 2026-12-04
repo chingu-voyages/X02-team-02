@@ -59,15 +59,11 @@ export default function LoginForm() {
           {...register("email")}
           aria-invalid={!!errors.email}
           aria-describedby="email-error"
-          className="field focus-ring"
+          className="field"
           placeholder="example@domain.com"
         />
         {errors?.email && (
-          <p
-            id="email-error"
-            role="alert"
-            className="mt-1 text-sm text-red-600"
-          >
+          <p id="email-error" role="alert" className="field-error">
             {errors.email.message}
           </p>
         )}
@@ -83,14 +79,10 @@ export default function LoginForm() {
           {...register("password")}
           aria-invalid={!!errors.password}
           aria-describedby="password-error"
-          className="field focus-ring"
+          className="field"
         />
         {errors?.password && (
-          <p
-            id="password-error"
-            role="alert"
-            className="mt-1 text-sm text-red-600"
-          >
+          <p id="password-error" role="alert" className="field-error">
             {errors.password.message}
           </p>
         )}
@@ -99,14 +91,14 @@ export default function LoginForm() {
       <div className="text-right">
         <Link
           to="/forgot-password"
-          className="text-sm text-accent-fg hover:underline focus-ring"
+          className="text-sm text-accent-fg hover:underline"
         >
           Forgot password?
         </Link>
       </div>
 
       {errors.root?.server && (
-        <p role="alert" className="mt-1 text-sm text-red-600">
+        <p role="alert" className="field-error">
           {errors.root.server.message}
         </p>
       )}
@@ -114,7 +106,7 @@ export default function LoginForm() {
       <button
         type="submit"
         disabled={isSubmitting}
-        className="w-full btn-primary focus-ring mt-3"
+        className="w-full btn-primary mt-3"
       >
         Login
       </button>

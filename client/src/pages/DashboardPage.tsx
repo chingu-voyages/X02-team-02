@@ -13,7 +13,7 @@ export default function DashboardPage() {
         You're signed in. Your protected dashboard is ready.
       </p>
       <p className="mt-4">
-        <Link to="/exams" className="text-accent-fg hover:underline focus-ring">
+        <Link to="/exams" className="text-accent-fg hover:underline">
           Browse exams
         </Link>
       </p>

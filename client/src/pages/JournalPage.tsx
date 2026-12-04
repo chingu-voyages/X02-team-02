@@ -3,6 +3,7 @@ import { getExamsHistory } from "../api/exams";
 import type { ExamHistoryItem } from "@x02/shared";
 import { Link } from "react-router";
 import { scorePercent } from "../utils/utils";
+import { ChevronRight, Star } from "lucide-react";
 
 type Status = "loading" | "error" | "ready";
 
@@ -45,13 +46,9 @@ export default function JournalPage() {
 
   return (
     <section>
-      <h2
-        className="text-xl font-semibold outline-none mb-6"
-        ref={headingRef}
-        tabIndex={-1}
-      >
+      <h1 className="text-xl outline-none mb-6" ref={headingRef} tabIndex={-1}>
         My journal
-      </h2>
+      </h1>
       {status === "loading" && <p role="status">Loading past attempts...</p>}
       {status === "error" && <p role="alert">{message}</p>}
       {status === "ready" && (
@@ -79,31 +76,41 @@ export default function JournalPage() {
             {/* Stats cards */}
             {filteredAttempts.length > 0 && (
               <div className="mt-6 grid grid-cols-3 md:grid-cols-1 gap-3">
-                <div className="bg-surface border border-line rounded-lg p-4 flex flex-col justify-between">
-                  <p className="text-sm text-fg-muted mb-1">Best score</p>
-                  <span className="text-2xl font-medium text-fg">
+                {/* Best score */}
+                <div className="bg-glow-soft border border-glow-line rounded-control p-5 flex flex-col justify-between">
+                  <div className="flex justify-between mb-1">
+                    <p className="eyebrow">Best score</p>
+                    <Star
+                      className="inline size-4 text-glow fill-glow"
+                      aria-hidden="true"
+                    />
+                  </div>
+
+                  <span className="num font-medium text-2xl text-glow-fg">
                     {bestPercent}%
                   </span>
                 </div>
-                <div className="bg-surface border border-line rounded-lg p-4">
-                  <p className="text-sm text-fg-muted mb-1">Average score</p>
-                  <span className="text-2xl font-medium text-fg">
+                {/* Average score */}
+                <div className="bg-surface border border-line rounded-control p-5">
+                  <p className="eyebrow mb-1">Average score</p>
+                  <span
+                    className={`num text-2xl font-medium ${avgPercent >= 80 ? "text-success-fg" : avgPercent >= 50 ? "text-warning-fg" : "text-danger-fg"}`}
+                  >
                     {avgPercent}%
                   </span>
                 </div>
-                <div className="bg-surface border border-line rounded-lg p-4">
-                  <p className="text-sm text-fg-muted mb-1">Total attempts</p>
-                  <span className="text-2xl font-medium text-fg">
+                {/* Total attempts */}
+                <div className="bg-surface border border-line rounded-control p-5">
+                  <p className="eyebrow mb-1">Total attempts</p>
+                  <span className="num text-2xl font-medium text-fg">
                     {filteredAttempts.length}
                   </span>
                 </div>
               </div>
             )}
           </div>
-          <div className="md:col-span-2 md:max-h-[calc(100vh-8rem)] md:overflow-y-auto md:pr-2">
-            <h3 className="text-lg font-semibold outline-none mb-2">
-              Past attempts
-            </h3>
+          <div className="md:col-span-2 md:max-h-[calc(100vh-11rem)] md:overflow-y-auto md:pr-2 scrollbar-thin">
+            <h3 className="text-lg outline-none mb-2">Past attempts</h3>
             {attempts.length === 0 && (
               <p>
                 No past attempts yet. Finish an exam to view the attempt here.{" "}
@@ -116,10 +123,10 @@ export default function JournalPage() {
             {attempts.length > 0 && filteredAttempts.length > 0 && (
               <table className="w-full border-separate border-spacing-y-2 text-left">
                 <thead>
-                  <tr className="text-sm text-fg-muted">
-                    <th className="px-4 pb-1 font-normal">Date</th>
-                    <th className="px-4 pb-1 font-normal">Category</th>
-                    <th className="px-4 pb-1 font-normal">Score</th>
+                  <tr className="eyebrow">
+                    <th className="px-4 pb-1">Date</th>
+                    <th className="px-4 pb-1">Category</th>
+                    <th className="px-4 pb-1">Score</th>
                     <th className="px-4 pb-1">
                       <span className="sr-only">View details</span>
                     </th>
@@ -137,11 +144,14 @@ export default function JournalPage() {
                       },
                     );
                     return (
-                      <tr key={a.attemptId} className="group relative">
-                        <td className="cell whitespace-nowrap group-hover:bg-line group-focus-within:bg-line">
+                      <tr
+                        key={a.attemptId}
+                        className="group relative cursor-pointer"
+                      >
+                        <td className="cell whitespace-nowrap">
                           {formattedDate}
                         </td>
-                        <td className="cell group-hover:bg-line group-focus-within:bg-line">
+                        <td className="cell">
                           <Link
                             to={`/exams/${a.attemptId}/result`}
                             className="after:absolute after:inset-0"
@@ -153,11 +163,17 @@ export default function JournalPage() {
                             </span>
                           </Link>
                         </td>
-                        <td className="cell whitespace-nowrap group-hover:bg-line group-focus-within:bg-line">
+                        <td className="cell">
                           {scorePercent(a.score, a.total)}%
                         </td>
-                        <td className="cell whitespace-nowrap text-right group-hover:bg-line group-focus-within:bg-line">
-                          <span aria-hidden="true">&gt;</span>
+                        <td className="cell text-right text-accent font-medium hover:text-accent-hover">
+                          <span className="sr-only sm:not-sr-only">
+                            Details
+                          </span>{" "}
+                          <ChevronRight
+                            aria-hidden="true"
+                            className="inline size-4 transition-transform group-hover:translate-x-0.5"
+                          />
                         </td>
                       </tr>
                     );

@@ -57,15 +57,15 @@ export default function ExamResultPage() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
           <div className="md:col-span-1 flex gap-6 md:flex-col">
             {/* Score card */}
-            <div className="w-50 max-w-[45%] md:w-full md:max-w-full bg-surface border border-line rounded-lg p-6 flex flex-col items-center gap-2">
-              <h2
-                className="text-fg-muted outline-none"
+            <div className="w-50 max-w-[45%] md:w-full md:max-w-full bg-surface border border-line rounded-card shadow-card p-6 flex flex-col items-center gap-2">
+              <h1
+                className="eyebrow outline-none"
                 ref={headingRef}
                 tabIndex={-1}
               >
                 Your score
-              </h2>
-              <span className="text-2xl font-medium text-fg">
+              </h1>
+              <span className="text-2xl font-medium num text-fg">
                 {result.score} / {result.total}
               </span>
               <span className="text-fg-muted">
@@ -74,27 +74,30 @@ export default function ExamResultPage() {
             </div>
 
             {/* Attempt details */}
-            <div className="self-center md:self-auto">
-              <p>Category: {result.category}</p>
-              <time>
+            <div className="self-center md:self-auto text-sm">
+              <p className="text-fg-muted">
+                Category:{" "}
+                <span className="text-fg font-medium">{result.category}</span>
+              </p>
+              <time className="text-fg-muted">
                 Date:{" "}
-                {new Date(result.finishedAt).toLocaleString("en-GB", {
-                  day: "numeric",
-                  month: "short",
-                })}
-                ,{" "}
-                {new Date(result.finishedAt).toLocaleTimeString("en-GB", {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })}
+                <span className="text-fg font-medium">
+                  {new Date(result.finishedAt).toLocaleString("en-GB", {
+                    day: "numeric",
+                    month: "short",
+                  })}
+                  ,{" "}
+                  {new Date(result.finishedAt).toLocaleTimeString("en-GB", {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}
+                </span>
               </time>
             </div>
           </div>
 
-          <div className="md:col-span-2 md:max-h-[calc(100vh-8rem)] md:overflow-y-auto md:pr-2">
-            <h3 className="text-lg font-semibold outline-none mb-2">
-              Review your answers
-            </h3>
+          <div className="md:col-span-2 md:max-h-[calc(100vh-8rem)] md:overflow-y-auto md:pr-2 scrollbar-thin">
+            <h2 className="text-lg outline-none mb-2">Review your answers</h2>
 
             <ol className="mt-4 space-y-4">
               {result.results.map((q) => (
@@ -115,8 +118,8 @@ export default function ExamResultPage() {
               >
                 Retake the exam
               </Link>
-              <Link to="/exams" className="btn-neutral">
-                Back to exams
+              <Link to="/journal" className="btn-secondary text-center">
+                Back to journal
               </Link>
             </div>
           </div>
