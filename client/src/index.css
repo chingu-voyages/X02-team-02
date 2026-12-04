@@ -166,4 +166,18 @@
          focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-danger/30
          disabled:cursor-not-allowed disabled:opacity-50;
   }
+
+  .btn-light {
+    @apply inline-flex min-h-13 items-center justify-center gap-2 rounded-control
+         bg-white px-7 py-2 font-bold text-accent shadow-lg shadow-black/20 transition
+         not-disabled:hover:bg-accent-soft
+         focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/40;
+  }
+
+  .btn-outline-light {
+    @apply inline-flex min-h-13 items-center justify-center gap-2 rounded-control
+         border border-white/45 px-7 py-2 font-bold text-white transition
+         not-disabled:hover:border-white not-disabled:hover:bg-white/10
+         focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/40;
+  }
 }

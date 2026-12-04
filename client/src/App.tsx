@@ -21,6 +21,7 @@ import ExamResultPage from "./pages/ExamResultPage.tsx";
 import JournalPage from "./pages/JournalPage.tsx";
 import DashboardPage from "./pages/DashboardPage.tsx";
 import QuestionDetailsPage from "./pages/QuestionDetailsPage.tsx";
+import PublicLayout from "./pages/PublicLayout.tsx";
 
 export default function App() {
   return (
@@ -28,14 +29,15 @@ export default function App() {
       <BrowserRouter>
         <RouteAnnouncer />
         <Routes>
-          <Route path="/" element={<HomePage />} />
+          <Route element={<PublicLayout />}>
+            <Route path="/" element={<HomePage />} />
+            {/* Practice exam, no athentication required */}
+            <Route path="/practice-exam" element={<PracticeExamPage />} />
+          </Route>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
-
-          {/* Public demo quiz: no login needed. */}
-          <Route path="/practice-exam" element={<PracticeExamPage />} />
 
           <Route element={<RequireAuth />}>
             {/* Protected thin-slice destination. */}
