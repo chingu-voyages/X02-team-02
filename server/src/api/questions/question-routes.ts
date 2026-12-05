@@ -5,6 +5,7 @@ import {
   loadQuestions,
   loadQuestion,
   loadQuestionReview,
+  editQuestionDuringReview,
 } from "./question-handlers.js";
 
 const questionRoutes = Router();
@@ -13,12 +14,20 @@ const questionRoutes = Router();
 questionRoutes.get("/", requireAuth, loadQuestions);
 questionRoutes.post("/create", requireAuth, createQuestion);
 
-// Keep the more specific review route alongside the question detail route.
+// Question review and editing.
 questionRoutes.get(
   "/:questionId/review",
   requireAuth,
   loadQuestionReview,
 );
+
+questionRoutes.patch(
+  "/:questionId/review",
+  requireAuth,
+  editQuestionDuringReview,
+);
+
+// Keep the general question detail route after the more specific routes.
 questionRoutes.get("/:questionId", requireAuth, loadQuestion);
 
 export default questionRoutes;

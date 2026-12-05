@@ -1,7 +1,11 @@
 import type { Request, Response } from "express";
 import { prisma } from "../../db/prisma.js";
 import { validateCreateQuestion } from "./question-validation.js";
-import { attemptIdSchema, type QuestionDetail } from "@x02/shared";
+import {
+  attemptIdSchema,
+  editQuestionSchema,
+  type QuestionDetail,
+} from "@x02/shared";
 
 const QUESTION_STATUSES = [
   "DRAFT",
@@ -415,6 +419,170 @@ export async function loadQuestionReview(
 
     res.status(500).json({
       error: "An error occurred while loading a question for review.",
+    });
+  }
+}
+
+/**
+ * Edits a pending question during SME review.
+ *
+ * Only Admins and Question Managers can edit questions.
+ * The question must still have PENDING review status.
+ * The editor and edit timestamp are recorded automatically.
+ */
+export async function editQuestionDuringReview(
+  req: Request,
+  res: Response,
+): Promise<void> {
+  if (!req.user) {
+    res.status(401).json({ error: "Authentication required." });
+    return;
+  }
+
+  const user = req.user;
+
+  if (user.status === "BLOCKED") {
+    res.status(403).json({
+      error: "Blocked users cannot edit questions.",
+    });
+    return;
+  }
+
+  if (!canReview(user.role)) {
+    res.status(403).json({
+      error: "Only Admins and Question Managers can edit questions.",
+    });
+    return;
+  }
+
+  const questionId = attemptIdSchema.safeParse(req.params.questionId);
+
+  if (!questionId.success) {
+    res.status(404).json({ error: "Question not found." });
+    return;
+  }
+
+  const validation = editQuestionSchema.safeParse(req.body);
+
+  if (!validation.success) {
+    res.status(400).json({
+      error: "Validation failed.",
+      fieldErrors: validation.error.issues.map((issue) => ({
+        field: issue.path.join("."),
+        message: issue.message,
+      })),
+    });
+    return;
+  }
+
+  const {
+    answerType,
+    content,
+    answerKey,
+    category,
+    difficulty,
+  } = validation.data;
+
+  try {
+    // Atomically update only questions that are still pending review.
+    const result = await prisma.question.updateMany({
+      where: {
+        id: questionId.data,
+        reviewStatus: "PENDING",
+      },
+      data: {
+        answerType,
+        content,
+        answerKey,
+        category,
+        difficulty: difficulty ?? null,
+        editedAt: new Date(),
+        editedById: user.id,
+      },
+    });
+
+    if (result.count === 0) {
+      const existingQuestion = await prisma.question.findFirst({
+        where: { id: questionId.data },
+        select: { id: true },
+      });
+
+      if (!existingQuestion) {
+        res.status(404).json({ error: "Question not found." });
+        return;
+      }
+
+      res.status(409).json({
+        error: "Only questions pending review can be edited.",
+      });
+      return;
+    }
+
+    const question = await prisma.question.findFirst({
+      where: { id: questionId.data },
+      select: {
+        id: true,
+        createdAt: true,
+        updatedAt: true,
+        answerType: true,
+        content: true,
+        answerKey: true,
+        category: true,
+        difficulty: true,
+        reviewStatus: true,
+        author: {
+          select: { username: true },
+        },
+        editedAt: true,
+        editedById: true,
+        editedBy: {
+          select: { username: true },
+        },
+        reviewedAt: true,
+        reviewedById: true,
+        reviewedBy: {
+          select: { username: true },
+        },
+        flaggedAt: true,
+        flaggedReason: true,
+      },
+    });
+
+    if (!question) {
+      res.status(404).json({ error: "Question not found." });
+      return;
+    }
+
+    const detail = {
+      id: question.id,
+      createdAt: question.createdAt.toISOString(),
+      updatedAt: question.updatedAt.toISOString(),
+      answerType: question.answerType,
+      content: question.content,
+      answerKey: question.answerKey,
+      category: question.category,
+      difficulty: question.difficulty ?? undefined,
+      reviewStatus: question.reviewStatus,
+      author: question.author,
+      editedAt: question.editedAt?.toISOString() ?? null,
+      editedById: question.editedById,
+      editedBy: question.editedBy,
+      reviewedAt: question.reviewedAt?.toISOString() ?? null,
+      reviewedById: question.reviewedById,
+      reviewedBy: question.reviewedBy,
+      flaggedAt: question.flaggedAt?.toISOString() ?? null,
+      flaggedReason: question.flaggedReason,
+    };
+
+    res.status(200).json({
+      message: "Question updated for review.",
+      question: detail,
+    });
+  } catch (error) {
+    console.error("Failed to edit question during review:", error);
+
+    res.status(500).json({
+      error: "An error occurred while editing the question.",
     });
   }
 }

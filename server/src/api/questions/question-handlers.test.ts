@@ -5,6 +5,7 @@ import {
   loadQuestions,
   loadQuestion,
   loadQuestionReview,
+  editQuestionDuringReview,
 } from "./question-handlers.js";
 
 const {
@@ -13,12 +14,14 @@ const {
   mockFindFirst,
   mockCount,
   mockGroupBy,
+  mockUpdateMany,
 } = vi.hoisted(() => ({
   mockCreate: vi.fn(),
   mockFindMany: vi.fn(),
   mockFindFirst: vi.fn(),
   mockCount: vi.fn(),
   mockGroupBy: vi.fn(),
+  mockUpdateMany: vi.fn(),
 }));
 
 vi.mock("../../db/prisma.js", () => ({
@@ -29,6 +32,7 @@ vi.mock("../../db/prisma.js", () => ({
       findFirst: mockFindFirst,
       count: mockCount,
       groupBy: mockGroupBy,
+      updateMany: mockUpdateMany,
     },
   },
 }));
@@ -715,6 +719,228 @@ describe("Question handlers", () => {
         error: "An error occurred while loading a question for review.",
       });
 
+      consoleError.mockRestore();
+    });
+  });
+
+  describe("editQuestionDuringReview", () => {
+    const validEdit = {
+      answerType: "SHORT_ANSWER",
+      content: {
+        text: "What does HTTP stand for?",
+      },
+      answerKey: {
+        acceptedAnswers: ["Hypertext Transfer Protocol"],
+      },
+      category: "Web Development",
+      difficulty: "EASY",
+    };
+  
+    const updatedQuestion = {
+      id: questionId,
+      createdAt: new Date("2026-10-31T00:00:00.000Z"),
+      updatedAt: new Date("2026-11-02T00:00:00.000Z"),
+      answerType: "SHORT_ANSWER",
+      content: validEdit.content,
+      answerKey: validEdit.answerKey,
+      category: validEdit.category,
+      difficulty: validEdit.difficulty,
+      reviewStatus: "PENDING",
+      author: { username: "another-author" },
+      editedAt: new Date("2026-11-02T00:00:00.000Z"),
+      editedById: managerUser.id,
+      editedBy: { username: "manager" },
+      reviewedAt: null,
+      reviewedById: null,
+      reviewedBy: null,
+      flaggedAt: null,
+      flaggedReason: null,
+    };
+  
+    beforeEach(() => {
+      mockUpdateMany.mockResolvedValue({ count: 1 });
+      mockFindFirst.mockResolvedValue(updatedQuestion);
+    });
+  
+    it("allows a Question Manager to edit a pending question", async () => {
+      const { req, res } = createMocks({
+        user: managerUser,
+        body: validEdit,
+      });
+  
+      await editQuestionDuringReview(req, res);
+  
+      expect(mockUpdateMany).toHaveBeenCalledWith({
+        where: {
+          id: questionId,
+          reviewStatus: "PENDING",
+        },
+        data: expect.objectContaining({
+          answerType: validEdit.answerType,
+          content: validEdit.content,
+          answerKey: validEdit.answerKey,
+          category: validEdit.category,
+          difficulty: validEdit.difficulty,
+          editedAt: expect.any(Date),
+          editedById: managerUser.id,
+        }),
+      });
+  
+      expect(res.status).toHaveBeenCalledWith(200);
+  
+      expect(res.json).toHaveBeenCalledWith(
+        expect.objectContaining({
+          message: "Question updated for review.",
+          question: expect.objectContaining({
+            id: questionId,
+            reviewStatus: "PENDING",
+            editedById: managerUser.id,
+            editedBy: { username: "manager" },
+          }),
+        }),
+      );
+    });
+  
+    it("allows an Admin to edit a pending question", async () => {
+      const { req, res } = createMocks({
+        user: adminUser,
+        body: validEdit,
+      });
+  
+      await editQuestionDuringReview(req, res);
+  
+      expect(mockUpdateMany).toHaveBeenCalledOnce();
+      expect(res.status).toHaveBeenCalledWith(200);
+    });
+  
+    it("returns 401 when the user is not authenticated", async () => {
+      const { req, res } = createMocks({
+        user: undefined,
+        body: validEdit,
+      });
+  
+      await editQuestionDuringReview(req, res);
+  
+      expect(res.status).toHaveBeenCalledWith(401);
+      expect(mockUpdateMany).not.toHaveBeenCalled();
+    });
+  
+    it("returns 403 when the user is blocked", async () => {
+      const { req, res } = createMocks({
+        user: blockedUser,
+        body: validEdit,
+      });
+  
+      await editQuestionDuringReview(req, res);
+  
+      expect(res.status).toHaveBeenCalledWith(403);
+      expect(mockUpdateMany).not.toHaveBeenCalled();
+    });
+  
+    it("returns 403 when the user is not an Admin or Question Manager", async () => {
+      const { req, res } = createMocks({
+        user: activeUser,
+        body: validEdit,
+      });
+  
+      await editQuestionDuringReview(req, res);
+  
+      expect(res.status).toHaveBeenCalledWith(403);
+      expect(mockUpdateMany).not.toHaveBeenCalled();
+    });
+  
+    it("returns 404 for an invalid question ID", async () => {
+      const { req, res } = createMocks({
+        user: managerUser,
+        body: validEdit,
+        params: { questionId: "invalid-id" },
+      });
+  
+      await editQuestionDuringReview(req, res);
+  
+      expect(res.status).toHaveBeenCalledWith(404);
+      expect(mockUpdateMany).not.toHaveBeenCalled();
+    });
+  
+    it("returns 400 when the edit payload is invalid", async () => {
+      const { req, res } = createMocks({
+        user: managerUser,
+        body: {
+          ...validEdit,
+          answerKey: {
+            acceptedAnswers: [],
+          },
+        },
+      });
+  
+      await editQuestionDuringReview(req, res);
+  
+      expect(res.status).toHaveBeenCalledWith(400);
+      expect(res.json).toHaveBeenCalledWith(
+        expect.objectContaining({
+          error: "Validation failed.",
+          fieldErrors: expect.any(Array),
+        }),
+      );
+  
+      expect(mockUpdateMany).not.toHaveBeenCalled();
+    });
+  
+    it("returns 404 when the question does not exist", async () => {
+      mockUpdateMany.mockResolvedValue({ count: 0 });
+      mockFindFirst.mockResolvedValue(null);
+  
+      const { req, res } = createMocks({
+        user: managerUser,
+        body: validEdit,
+      });
+  
+      await editQuestionDuringReview(req, res);
+  
+      expect(res.status).toHaveBeenCalledWith(404);
+      expect(res.json).toHaveBeenCalledWith({
+        error: "Question not found.",
+      });
+    });
+  
+    it("returns 409 when the question is no longer pending review", async () => {
+      mockUpdateMany.mockResolvedValue({ count: 0 });
+      mockFindFirst.mockResolvedValue({ id: questionId });
+  
+      const { req, res } = createMocks({
+        user: managerUser,
+        body: validEdit,
+      });
+  
+      await editQuestionDuringReview(req, res);
+  
+      expect(res.status).toHaveBeenCalledWith(409);
+      expect(res.json).toHaveBeenCalledWith({
+        error: "Only questions pending review can be edited.",
+      });
+    });
+  
+    it("returns 500 when the database update fails", async () => {
+      mockUpdateMany.mockRejectedValue(
+        new Error("Database connection failed"),
+      );
+  
+      const consoleError = vi
+        .spyOn(console, "error")
+        .mockImplementation(() => {});
+  
+      const { req, res } = createMocks({
+        user: managerUser,
+        body: validEdit,
+      });
+  
+      await editQuestionDuringReview(req, res);
+  
+      expect(res.status).toHaveBeenCalledWith(500);
+      expect(res.json).toHaveBeenCalledWith({
+        error: "An error occurred while editing the question.",
+      });
+  
       consoleError.mockRestore();
     });
   });
