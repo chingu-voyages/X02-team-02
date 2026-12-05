@@ -88,9 +88,14 @@ export default function QuestionDetailsPage() {
                   Reject
                 </button>
 
-                <button type="button" disabled className="btn-secondary">
-                  Edit
-                </button>
+                {question.reviewStatus === "PENDING" && (
+                  <Link
+                    to={`/questions/${question.id}/edit`}
+                    className="btn-secondary"
+                  >
+                    Edit
+                  </Link>
+                )}
 
                 <button type="button" disabled className="btn-primary">
                   Approve
