@@ -17,6 +17,13 @@ function isQuestionStatus(value: string): value is QueryStatus {
   return QUESTION_STATUSES.includes(value as QueryStatus);
 }
 
+/**
+ * Admins and Question Managers can review questions from any author.
+ * All other roles are restricted to their own questions.
+ */
+const canReview = (role: string): boolean =>
+  role === "ADMIN" || role === "QUESTION_MANAGER";
+
 export async function createQuestion(
   req: Request,
   res: Response,
@@ -155,8 +162,9 @@ export async function loadQuestions(
 
   const skip = (page - 1) * limit;
 
-  const baseWhere =
-    user.role === "ADMIN" ? {} : { authorId: user.id };
+  const baseWhere = canReview(user.role)
+    ? {}
+    : { authorId: user.id };
 
   const where = {
     ...baseWhere,
@@ -224,7 +232,10 @@ export async function loadQuestions(
   }
 }
 
-export async function loadQuestion(req: Request, res: Response): Promise<void> {
+export async function loadQuestion(
+  req: Request,
+  res: Response,
+): Promise<void> {
   if (!req.user) {
     res.status(401).json({ error: "Authentication required." });
     return;
@@ -250,7 +261,7 @@ export async function loadQuestion(req: Request, res: Response): Promise<void> {
     const question = await prisma.question.findFirst({
       where: {
         id: questionId.data,
-        ...(user.role === "ADMIN" ? {} : { authorId: user.id }),
+        ...(!canReview(user.role) ? { authorId: user.id } : {}),
       },
       select: {
         id: true,
@@ -290,6 +301,120 @@ export async function loadQuestion(req: Request, res: Response): Promise<void> {
 
     res.status(500).json({
       error: "An error occurred while loading a question.",
+    });
+  }
+}
+
+/**
+ * Loads a question for review.
+ *
+ * Admins and Question Managers can access questions from any author and
+ * receive the additional review and edit metadata.
+ *
+ * Learners can access only their own questions and do not receive the
+ * privileged review metadata.
+ */
+export async function loadQuestionReview(
+  req: Request,
+  res: Response,
+): Promise<void> {
+  if (!req.user) {
+    res.status(401).json({ error: "Authentication required." });
+    return;
+  }
+
+  const user = req.user;
+
+  if (user.status === "BLOCKED") {
+    res.status(403).json({
+      error: "Blocked users cannot view questions.",
+    });
+    return;
+  }
+
+  const questionId = attemptIdSchema.safeParse(req.params.questionId);
+
+  if (!questionId.success) {
+    res.status(404).json({ error: "Question not found." });
+    return;
+  }
+
+  const reviewer = canReview(user.role);
+
+  try {
+    const question = await prisma.question.findFirst({
+      where: {
+        id: questionId.data,
+        ...(!reviewer ? { authorId: user.id } : {}),
+      },
+      select: {
+        id: true,
+        createdAt: true,
+        updatedAt: true,
+        answerType: true,
+        content: true,
+        answerKey: true,
+        category: true,
+        difficulty: true,
+        reviewStatus: true,
+        author: { select: { username: true } },
+
+        ...(reviewer
+          ? {
+              editedAt: true,
+              editedById: true,
+              editedBy: {
+                select: { username: true },
+              },
+              reviewedAt: true,
+              reviewedById: true,
+              reviewedBy: {
+                select: { username: true },
+              },
+              flaggedAt: true,
+              flaggedReason: true,
+            }
+          : {}),
+      },
+    });
+
+    if (!question) {
+      res.status(404).json({ error: "Question not found." });
+      return;
+    }
+
+    const detail = {
+      id: question.id,
+      createdAt: question.createdAt.toISOString(),
+      updatedAt: question.updatedAt.toISOString(),
+      reviewStatus: question.reviewStatus,
+      author: question.author,
+      answerType: question.answerType,
+      content: question.content,
+      answerKey: question.answerKey,
+      category: question.category,
+      difficulty: question.difficulty ?? undefined,
+
+      ...(reviewer
+        ? {
+            editedAt: question.editedAt?.toISOString() ?? null,
+            editedById: question.editedById,
+            editedBy: question.editedBy,
+            reviewedAt: question.reviewedAt?.toISOString() ?? null,
+            reviewedById: question.reviewedById,
+            reviewedBy: question.reviewedBy,
+            flaggedAt: question.flaggedAt?.toISOString() ?? null,
+            flaggedReason: question.flaggedReason,
+          }
+        : {}),
+    };
+
+    res.status(200).json({ question: detail });
+  } catch (error) {
+    console.error("Failed to load question for review:", error);
+
+    res.status(500).json({
+      error: "An error occurred while loading a question for review.",
     });
   }
 }

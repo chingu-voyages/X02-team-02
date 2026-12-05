@@ -10,11 +10,13 @@ const {
   mockCreateQuestion,
   mockLoadQuestions,
   mockLoadQuestion,
+  mockLoadQuestionReview,
 } = vi.hoisted(() => ({
   mockGetSessionUser: vi.fn(),
   mockCreateQuestion: vi.fn(),
   mockLoadQuestions: vi.fn(),
   mockLoadQuestion: vi.fn(),
+  mockLoadQuestionReview: vi.fn(),
 }));
 
 vi.mock("../auth/session.js", () => ({
@@ -25,6 +27,7 @@ vi.mock("./question-handlers.js", () => ({
   createQuestion: mockCreateQuestion,
   loadQuestions: mockLoadQuestions,
   loadQuestion: mockLoadQuestion,
+  loadQuestionReview: mockLoadQuestionReview,
 }));
 
 const users = {
@@ -51,7 +54,7 @@ const users = {
   },
 } as const;
 
-const questionId = "11111111-1111-1111-1114-111111111111";
+const questionId = "11111111-1111-4111-8111-111111111111";
 
 const mockQuestion = {
   id: questionId,
@@ -86,6 +89,10 @@ describe("Question routes", () => {
     });
 
     mockLoadQuestion.mockImplementation((_req, res) => {
+      res.status(200).json({ question: mockQuestion });
+    });
+
+    mockLoadQuestionReview.mockImplementation((_req, res) => {
       res.status(200).json({ question: mockQuestion });
     });
   });
@@ -126,7 +133,6 @@ describe("Question routes", () => {
         .send({});
 
       expect(response.status).toBe(401);
-
       expect(mockCreateQuestion).not.toHaveBeenCalled();
     });
 
@@ -170,7 +176,7 @@ describe("Question routes", () => {
       ["QUESTION_MANAGER", users.QUESTION_MANAGER],
       ["ADMIN", users.ADMIN],
     ] as const)(
-      "allows %s to access a question",
+      "allows %s to access the question route",
       async (_role, user) => {
         mockGetSessionUser.mockResolvedValue(user);
 
@@ -184,8 +190,47 @@ describe("Question routes", () => {
         });
 
         expect(mockLoadQuestion).toHaveBeenCalledOnce();
-
         expect(mockLoadQuestion.mock.calls[0][0].params).toEqual({
+          questionId,
+        });
+      },
+    );
+  });
+
+  describe("GET /api/questions/:questionId/review", () => {
+    it("returns 401 when the user is not authenticated", async () => {
+      const response = await request(buildApp()).get(
+        `/api/questions/${questionId}/review`,
+      );
+
+      expect(response.status).toBe(401);
+      expect(response.body).toEqual({
+        error: "Authentication required.",
+      });
+
+      expect(mockLoadQuestionReview).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ["LEARNER", users.LEARNER],
+      ["QUESTION_MANAGER", users.QUESTION_MANAGER],
+      ["ADMIN", users.ADMIN],
+    ] as const)(
+      "allows %s to reach the review handler",
+      async (_role, user) => {
+        mockGetSessionUser.mockResolvedValue(user);
+
+        const response = await request(buildApp())
+          .get(`/api/questions/${questionId}/review`)
+          .set("Cookie", "sid=valid-session");
+
+        expect(response.status).toBe(200);
+        expect(response.body).toEqual({
+          question: mockQuestion,
+        });
+
+        expect(mockLoadQuestionReview).toHaveBeenCalledOnce();
+        expect(mockLoadQuestionReview.mock.calls[0][0].params).toEqual({
           questionId,
         });
       },
