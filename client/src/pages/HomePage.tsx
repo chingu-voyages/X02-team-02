@@ -5,7 +5,7 @@ import { ArrowRight, Shuffle, ChartSpline, TimerOff } from "lucide-react";
 export default function HomePage() {
   return (
     <>
-      <main>
+      <main className="focus:outline-none">
         <section
           aria-labelledby="hero-title"
           className="px-5 py-14 sm:px-8 sm:py-20 lg:py-24"
