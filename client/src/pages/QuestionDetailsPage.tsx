@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useParams, Link } from "react-router";
+import type { QuestionReviewDetail } from "@x02/shared";
 import { getQuestionDetails, getQuestionDetailsForReview } from "../api/questions.ts";
-import type { QuestionReviewDetail } from "../api/questions.ts";
 import { ApiError } from "../api/client.ts";
 import { useAuth } from "../auth/useAuth.ts";
 import QuestionDetails from "../components/QuestionDetails.tsx";

@@ -1,13 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { render, screen } from "@testing-library/react";
+import type { QuestionReviewDetail } from "@x02/shared";
 import QuestionDetailsPage from "./QuestionDetailsPage.tsx";
 import { ApiError } from "../api/client.ts";
 import {
   getQuestionDetails,
   getQuestionDetailsForReview,
 } from "../api/questions.ts";
-import type { QuestionReviewDetail } from "../api/questions.ts";
 
 vi.mock("../api/questions.ts", () => ({
   getQuestionDetails: vi.fn(),
