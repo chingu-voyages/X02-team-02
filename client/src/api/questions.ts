@@ -5,7 +5,23 @@ import type {
   GetQuestionsParams,
   LoadQuestionsResponse,
   GetQuestionDetailsResponse,
+  QuestionDetail,
 } from "@x02/shared";
+
+type ReviewUser = {
+  username: string;
+} | null;
+
+export type QuestionReviewDetail = QuestionDetail & {
+  editedBy?: ReviewUser;
+  reviewedBy?: ReviewUser;
+  flaggedAt?: string | null;
+  flaggedReason?: string | null;
+};
+
+export type GetQuestionReviewResponse = {
+  question: QuestionReviewDetail;
+};
 
 export const createQuestion = (body: CreateQuestionInput) => {
   return apiFetch<CreateQuestionResponse>("/questions/create", {
@@ -36,5 +52,15 @@ export async function getQuestions({
 export async function getQuestionDetails(
   questionId: string,
 ): Promise<GetQuestionDetailsResponse> {
-  return apiFetch<GetQuestionDetailsResponse>(`/questions/${questionId}`);
+  return apiFetch<GetQuestionDetailsResponse>(
+    `/questions/${encodeURIComponent(questionId)}`,
+  );
+}
+
+export async function getQuestionDetailsForReview(
+  questionId: string,
+): Promise<GetQuestionReviewResponse> {
+  return apiFetch<GetQuestionReviewResponse>(
+    `/questions/${encodeURIComponent(questionId)}/review`,
+  );
 }
