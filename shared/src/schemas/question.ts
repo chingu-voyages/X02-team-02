@@ -232,3 +232,23 @@ export type QuestionDetail = CreateQuestionInput & {
 export type GetQuestionDetailsResponse = {
   question: QuestionDetail;
 };
+
+type ReviewUser = {
+  username: string;
+} | null;
+
+export type QuestionReviewDetail = QuestionDetail & {
+  editedBy?: ReviewUser;
+  reviewedBy?: ReviewUser;
+  flaggedAt?: string | null;
+  flaggedReason?: string | null;
+};
+
+export type GetQuestionReviewResponse = {
+  question: QuestionReviewDetail;
+};
+
+export type EditQuestionResponse = {
+  message: string;
+  question: QuestionDetail;
+};

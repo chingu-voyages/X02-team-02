@@ -64,7 +64,10 @@ export type {
   LoadQuestionsResponse,
   QuestionDetail,
   GetQuestionDetailsResponse,
+  QuestionReviewDetail,
+  GetQuestionReviewResponse,
   EditQuestionInput,
+  EditQuestionResponse,
   ReviewQuestionInput,
 } from "./schemas/question.js";
 
