@@ -5,16 +5,20 @@ import type { GetExamResultResponse } from "@x02/shared";
 import { ApiError } from "../api/client";
 import QuestionResultCard from "../components/QuestionResultCard";
 import { scorePercent } from "../utils/utils";
+import { useAuth } from "../auth/useAuth.ts";
 
 type Status = "loading" | "error" | "ready";
 
 export default function ExamResultPage() {
   const { attemptId } = useParams<{ attemptId: string }>();
+  const { user } = useAuth();
   const navigate = useNavigate();
   const [result, setResult] = useState<GetExamResultResponse>();
   const [status, setStatus] = useState<Status>("loading");
   const [message, setMessage] = useState("");
   const headingRef = useRef<HTMLHeadingElement>(null);
+
+  const isAdmin = user?.role === "ADMIN";
 
   useEffect(() => {
     if (!attemptId) return;
@@ -118,8 +122,11 @@ export default function ExamResultPage() {
               >
                 Retake the exam
               </Link>
-              <Link to="/journal" className="btn-secondary text-center">
-                Back to journal
+              <Link
+                to={isAdmin ? "/exams" : "/journal"}
+                className="btn-secondary text-center"
+              >
+                {isAdmin ? "Back to exams" : "View journal"}
               </Link>
             </div>
           </div>

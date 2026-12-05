@@ -72,6 +72,17 @@ export default function ExamPage() {
     (q) => q.position === Number(position),
   );
 
+  const answeredQuestions =
+    attempt?.questions
+      .filter((q) => {
+        const entry = entries[q.id];
+
+        if (!entry) return false;
+
+        return entry.optionIds.length > 0 || entry.text.trim().length > 0;
+      })
+      .map((q) => q.position) ?? [];
+
   function entryFor(question: ExamQuestion): Entry {
     return entries[question.id] ?? { optionIds: [], text: "" };
   }
@@ -116,6 +127,29 @@ export default function ExamPage() {
     }
   }
 
+  async function goToQuestion(questionNumber: number) {
+    if (!question) return;
+    setMessage("");
+
+    const saved = await saveCurrent(question);
+    if (!saved) {
+      setMessage("Could not save your answer");
+      return;
+    }
+    navigate(`/exams/${attemptId}/questions/${questionNumber}`);
+  }
+
+  async function goToReview() {
+    if (!question) return;
+    setMessage("");
+    const saved = await saveCurrent(question);
+    if (!saved) {
+      setMessage("Could not save your answer");
+      return;
+    }
+    navigate(`/exams/${attemptId}/review`);
+  }
+
   return (
     <section className="mx-auto max-w-2xl">
       {status === "loading" && <p role="status">Loading question...</p>}
@@ -131,6 +165,9 @@ export default function ExamPage() {
           total={attempt.questions.length}
           headingRef={headingRef}
           hasReviewStep
+          answeredQuestions={answeredQuestions}
+          onNavigate={goToQuestion}
+          onReview={goToReview}
           message={message}
           onNext={async () => {
             setMessage("");

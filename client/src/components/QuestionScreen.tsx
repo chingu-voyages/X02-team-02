@@ -1,4 +1,5 @@
 import type { PracticeQuestion } from "@x02/shared";
+import QuestionNavigation from "../components/QuestionNavigation";
 
 // What the learner has entered for one question.
 export type Entry = { optionIds: string[]; text: string };
@@ -11,6 +12,9 @@ type QuestionScreenProps = {
   message?: string;
   headingRef: React.RefObject<HTMLHeadingElement | null>;
   hasReviewStep: boolean;
+  answeredQuestions?: number[];
+  onNavigate?: (questionNumber: number) => void;
+  onReview?: () => void;
   onChooseOption: (optionId: string) => void;
   onText: (text: string) => void;
   onPrevious: () => void;
@@ -25,6 +29,9 @@ export default function QuestionScreen({
   message,
   headingRef,
   hasReviewStep,
+  answeredQuestions,
+  onNavigate,
+  onReview,
   onChooseOption,
   onText,
   onPrevious,
@@ -126,6 +133,18 @@ export default function QuestionScreen({
             {isLast ? finishBtnText : "Next"}
           </button>
         </div>
+
+        {onNavigate && onReview && (
+          <div className="mt-6 border-t border-accent-soft pt-5">
+            <QuestionNavigation
+              total={total}
+              position={position}
+              answeredQuestions={answeredQuestions ?? []}
+              onNavigate={onNavigate}
+              onReview={onReview}
+            />
+          </div>
+        )}
       </div>
     </section>
   );
