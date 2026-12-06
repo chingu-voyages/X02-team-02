@@ -49,7 +49,11 @@ export type ValidationErrorResponse = ErrorResponse & {
   fieldErrors: FieldError[];
 };
 
-export { createQuestionSchema } from "./schemas/question.js";
+export {
+  createQuestionSchema,
+  editQuestionSchema,
+  reviewQuestionSchema,
+} from "./schemas/question.js";
 
 export type {
   CreateQuestionInput,
@@ -60,6 +64,11 @@ export type {
   LoadQuestionsResponse,
   QuestionDetail,
   GetQuestionDetailsResponse,
+  QuestionReviewDetail,
+  GetQuestionReviewResponse,
+  EditQuestionInput,
+  EditQuestionResponse,
+  ReviewQuestionInput,
 } from "./schemas/question.js";
 
 export { practiceGradeRequestSchema } from "./practice.js";

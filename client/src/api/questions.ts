@@ -5,6 +5,9 @@ import type {
   GetQuestionsParams,
   LoadQuestionsResponse,
   GetQuestionDetailsResponse,
+  GetQuestionReviewResponse,
+  EditQuestionInput,
+  EditQuestionResponse,
 } from "@x02/shared";
 
 export const createQuestion = (body: CreateQuestionInput) => {
@@ -36,5 +39,28 @@ export async function getQuestions({
 export async function getQuestionDetails(
   questionId: string,
 ): Promise<GetQuestionDetailsResponse> {
-  return apiFetch<GetQuestionDetailsResponse>(`/questions/${questionId}`);
+  return apiFetch<GetQuestionDetailsResponse>(
+    `/questions/${encodeURIComponent(questionId)}`,
+  );
+}
+
+export async function getQuestionDetailsForReview(
+  questionId: string,
+): Promise<GetQuestionReviewResponse> {
+  return apiFetch<GetQuestionReviewResponse>(
+    `/questions/${encodeURIComponent(questionId)}/review`,
+  );
+}
+
+export async function updateQuestionDuringReview(
+  questionId: string,
+  body: EditQuestionInput,
+): Promise<EditQuestionResponse> {
+  return apiFetch<EditQuestionResponse>(
+    `/questions/${encodeURIComponent(questionId)}/review`,
+    {
+      method: "PATCH",
+      body,
+    },
+  );
 }

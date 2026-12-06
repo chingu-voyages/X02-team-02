@@ -21,6 +21,7 @@ import ExamResultPage from "./pages/ExamResultPage.tsx";
 import JournalPage from "./pages/JournalPage.tsx";
 import DashboardPage from "./pages/DashboardPage.tsx";
 import QuestionDetailsPage from "./pages/QuestionDetailsPage.tsx";
+import EditQuestionPage from "./pages/EditQuestionPage.tsx";
 import PublicLayout from "./pages/PublicLayout.tsx";
 
 export default function App() {
@@ -43,6 +44,20 @@ export default function App() {
             {/* Protected thin-slice destination. */}
             <Route path="/dashboard" element={<Layout />}>
               <Route index element={<DashboardPage />} />
+            </Route>
+
+            {/* Admin and Question Manager routes. */}
+            <Route
+              element={
+                <RequireRole allowedRoles={["ADMIN", "QUESTION_MANAGER"]} />
+              }
+            >
+              <Route element={<Layout />}>
+                <Route
+                  path="/questions/:questionId/edit"
+                  element={<EditQuestionPage />}
+                />
+              </Route>
             </Route>
 
             {/* All admin routes require authentication and the ADMIN role. */}
