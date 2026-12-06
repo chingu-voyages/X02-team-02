@@ -6,6 +6,7 @@ import {
   loadQuestion,
   loadQuestionReview,
   editQuestionDuringReview,
+  reviewQuestion,
 } from "./question-handlers.js";
 
 const questionRoutes = Router();
@@ -25,6 +26,13 @@ questionRoutes.patch(
   "/:questionId/review",
   requireAuth,
   editQuestionDuringReview,
+);
+
+// Approve or reject a question after review.
+questionRoutes.patch(
+  "/:questionId/review/decision",
+  requireAuth,
+  reviewQuestion,
 );
 
 // Keep the general question detail route after the more specific routes.

@@ -4,6 +4,7 @@ import { validateCreateQuestion } from "./question-validation.js";
 import {
   attemptIdSchema,
   editQuestionSchema,
+  reviewQuestionSchema,
   type QuestionDetail,
 } from "@x02/shared";
 
@@ -372,6 +373,7 @@ export async function loadQuestionReview(
               },
               reviewedAt: true,
               reviewedById: true,
+              reviewFeedback: true,
               reviewedBy: {
                 select: { username: true },
               },
@@ -406,6 +408,7 @@ export async function loadQuestionReview(
             editedBy: question.editedBy,
             reviewedAt: question.reviewedAt?.toISOString() ?? null,
             reviewedById: question.reviewedById,
+            reviewFeedback: question.reviewFeedback,
             reviewedBy: question.reviewedBy,
             flaggedAt: question.flaggedAt?.toISOString() ?? null,
             flaggedReason: question.flaggedReason,
@@ -540,6 +543,7 @@ export async function editQuestionDuringReview(
         },
         reviewedAt: true,
         reviewedById: true,
+        reviewFeedback: true,
         reviewedBy: {
           select: { username: true },
         },
@@ -569,6 +573,7 @@ export async function editQuestionDuringReview(
       editedBy: question.editedBy,
       reviewedAt: question.reviewedAt?.toISOString() ?? null,
       reviewedById: question.reviewedById,
+      reviewFeedback: question.reviewFeedback,
       reviewedBy: question.reviewedBy,
       flaggedAt: question.flaggedAt?.toISOString() ?? null,
       flaggedReason: question.flaggedReason,
@@ -583,6 +588,167 @@ export async function editQuestionDuringReview(
 
     res.status(500).json({
       error: "An error occurred while editing the question.",
+    });
+  }
+}
+
+/**
+ * Approves or rejects a question after SME review.
+ *
+ * Only Admins and Question Managers can review questions.
+ * Only questions with PENDING status can be reviewed.
+ * The reviewer and review timestamp are recorded automatically.
+ */
+export async function reviewQuestion(
+  req: Request,
+  res: Response,
+): Promise<void> {
+  if (!req.user) {
+    res.status(401).json({ error: "Authentication required." });
+    return;
+  }
+
+  const user = req.user;
+
+  if (user.status === "BLOCKED") {
+    res.status(403).json({
+      error: "Blocked users cannot review questions.",
+    });
+    return;
+  }
+
+  if (!canReview(user.role)) {
+    res.status(403).json({
+      error: "Only Admins and Question Managers can review questions.",
+    });
+    return;
+  }
+
+  const questionId = attemptIdSchema.safeParse(req.params.questionId);
+
+  if (!questionId.success) {
+    res.status(404).json({ error: "Question not found." });
+    return;
+  }
+
+  const validation = reviewQuestionSchema.safeParse(req.body);
+
+  if (!validation.success) {
+    res.status(400).json({
+      error: "Validation failed.",
+      fieldErrors: validation.error.issues.map((issue) => ({
+        field: issue.path.join("."),
+        message: issue.message,
+      })),
+    });
+    return;
+  }
+
+  const { decision, feedback } = validation.data;
+
+  try {
+    // Atomically transition only questions that are still pending review.
+    const result = await prisma.question.updateMany({
+      where: {
+        id: questionId.data,
+        reviewStatus: "PENDING",
+      },
+      data: {
+        reviewStatus: decision,
+        reviewedAt: new Date(),
+        reviewedById: user.id,
+        reviewFeedback: feedback ?? null,
+      },
+    });
+
+    if (result.count === 0) {
+      const existingQuestion = await prisma.question.findFirst({
+        where: { id: questionId.data },
+        select: { id: true },
+      });
+
+      if (!existingQuestion) {
+        res.status(404).json({ error: "Question not found." });
+        return;
+      }
+
+      res.status(409).json({
+        error:
+          "Only questions pending review can be approved or rejected.",
+      });
+      return;
+    }
+
+    const question = await prisma.question.findFirst({
+      where: { id: questionId.data },
+      select: {
+        id: true,
+        createdAt: true,
+        updatedAt: true,
+        answerType: true,
+        content: true,
+        answerKey: true,
+        category: true,
+        difficulty: true,
+        reviewStatus: true,
+        author: {
+          select: { username: true },
+        },
+        editedAt: true,
+        editedById: true,
+        editedBy: {
+          select: { username: true },
+        },
+        reviewedAt: true,
+        reviewedById: true,
+        reviewFeedback: true,
+        reviewedBy: {
+          select: { username: true },
+        },
+        flaggedAt: true,
+        flaggedReason: true,
+      },
+    });
+
+    if (!question) {
+      res.status(404).json({ error: "Question not found." });
+      return;
+    }
+
+    const detail = {
+      id: question.id,
+      createdAt: question.createdAt.toISOString(),
+      updatedAt: question.updatedAt.toISOString(),
+      answerType: question.answerType,
+      content: question.content,
+      answerKey: question.answerKey,
+      category: question.category,
+      difficulty: question.difficulty ?? undefined,
+      reviewStatus: question.reviewStatus,
+      author: question.author,
+      editedAt: question.editedAt?.toISOString() ?? null,
+      editedById: question.editedById,
+      editedBy: question.editedBy,
+      reviewedAt: question.reviewedAt?.toISOString() ?? null,
+      reviewedById: question.reviewedById,
+      reviewFeedback: question.reviewFeedback,
+      reviewedBy: question.reviewedBy,
+      flaggedAt: question.flaggedAt?.toISOString() ?? null,
+      flaggedReason: question.flaggedReason,
+    };
+
+    res.status(200).json({
+      message:
+        decision === "APPROVED"
+          ? "Question approved successfully."
+          : "Question rejected successfully.",
+      question: detail,
+    });
+  } catch (error) {
+    console.error("Failed to review question:", error);
+
+    res.status(500).json({
+      error: "An error occurred while reviewing the question.",
     });
   }
 }
