@@ -117,6 +117,7 @@ model Question {
   reviewStatus         QuestionReviewStatus @default(DRAFT) @map("review_status")
   reviewedAt           DateTime?            @map("reviewed_at")
   reviewedById         String?              @map("reviewed_by_id") @db.Uuid
+  reviewFeedback       String?              @map("review_feedback")
   reviewedBy           User?                @relation("QuestionReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
 
   flaggedAt            DateTime?            @map("flagged_at")
