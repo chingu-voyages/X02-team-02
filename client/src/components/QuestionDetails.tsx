@@ -1,4 +1,4 @@
-import type { QuestionReviewDetail } from "../api/questions.ts";
+import type { QuestionReviewDetail } from "@x02/shared";
 import {
   statusStyles,
   statusLabels,
@@ -174,6 +174,11 @@ export default function QuestionDetails({
             <div className="mb-4">
               <dt className="eyebrow">Reviewed by</dt>
               <dd>{question.reviewedBy?.username ?? "—"}</dd>
+            </div>
+
+            <div className="mb-4">
+              <dt className="eyebrow">Review feedback</dt>
+              <dd>{question.reviewFeedback ?? "—"}</dd>
             </div>
 
             <div className="mb-4">

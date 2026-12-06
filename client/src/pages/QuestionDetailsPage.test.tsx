@@ -1,23 +1,31 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { MemoryRouter, Route, Routes } from "react-router";
-import { render, screen } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import type { QuestionReviewDetail } from "@x02/shared";
 import QuestionDetailsPage from "./QuestionDetailsPage.tsx";
 import { ApiError } from "../api/client.ts";
 import {
   getQuestionDetails,
   getQuestionDetailsForReview,
+  submitQuestionReview,
 } from "../api/questions.ts";
 
 vi.mock("../api/questions.ts", () => ({
   getQuestionDetails: vi.fn(),
   getQuestionDetailsForReview: vi.fn(),
+  submitQuestionReview: vi.fn(),
 }));
 
 const mockGetQuestionDetails = vi.mocked(getQuestionDetails);
 const mockGetQuestionDetailsForReview = vi.mocked(
   getQuestionDetailsForReview,
 );
+const mockSubmitQuestionReview = vi.mocked(submitQuestionReview);
 
 const mockUseAuth = vi.hoisted(() => vi.fn());
 
@@ -205,4 +213,139 @@ describe("QuestionDetailsPage", () => {
       "Could not load question details. Please try again.",
     );
   });
+
+  it("approves a pending question", async () => {
+    mockGetQuestionDetailsForReview.mockResolvedValue({
+      question,
+    });
+  
+    mockSubmitQuestionReview.mockResolvedValue({
+      message: "Question approved successfully.",
+      question: {
+        ...question,
+        reviewStatus: "APPROVED",
+        reviewedAt: "2026-12-06T10:00:00.000Z",
+        reviewedById: "admin-1",
+      },
+    });
+  
+    renderPage();
+  
+    await screen.findByText(
+      "Who is responsible for maximizing the value of the product?",
+    );
+  
+    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+  
+    await waitFor(() => {
+      expect(mockSubmitQuestionReview).toHaveBeenCalledWith(
+        question.id,
+        { decision: "APPROVED" },
+      );
+    });
+  
+    expect(
+      await screen.findByText("Approved"),
+    ).toBeInTheDocument();
+  
+    expect(
+      screen.queryByRole("button", { name: "Approve" }),
+    ).not.toBeInTheDocument();
+  });
+  
+  it("rejects a pending question with feedback", async () => {
+    mockGetQuestionDetailsForReview.mockResolvedValue({
+      question,
+    });
+  
+    mockSubmitQuestionReview.mockResolvedValue({
+      message: "Question rejected successfully.",
+      question: {
+        ...question,
+        reviewStatus: "REJECTED",
+        reviewedAt: "2026-12-06T10:00:00.000Z",
+        reviewedById: "admin-1",
+        reviewFeedback: "The question needs clarification.",
+      },
+    });
+  
+    renderPage();
+  
+    await screen.findByText(
+      "Who is responsible for maximizing the value of the product?",
+    );
+  
+    fireEvent.click(screen.getByRole("button", { name: "Reject" }));
+  
+    fireEvent.change(screen.getByLabelText("Rejection feedback"), {
+      target: { value: "The question needs clarification." },
+    });
+  
+    fireEvent.click(
+      screen.getByRole("button", { name: "Confirm rejection" }),
+    );
+  
+    await waitFor(() => {
+      expect(mockSubmitQuestionReview).toHaveBeenCalledWith(
+        question.id,
+        {
+          decision: "REJECTED",
+          feedback: "The question needs clarification.",
+        },
+      );
+    });
+  
+    expect(
+      await screen.findByText("Rejected"),
+    ).toBeInTheDocument();
+  });
+  
+  it("requires feedback before rejecting a question", async () => {
+    mockGetQuestionDetailsForReview.mockResolvedValue({
+      question,
+    });
+  
+    renderPage();
+  
+    await screen.findByText(
+      "Who is responsible for maximizing the value of the product?",
+    );
+  
+    fireEvent.click(screen.getByRole("button", { name: "Reject" }));
+  
+    fireEvent.click(
+      screen.getByRole("button", { name: "Confirm rejection" }),
+    );
+  
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Feedback is required when rejecting a question.",
+    );
+  
+    expect(mockSubmitQuestionReview).not.toHaveBeenCalled();
+  });
+  
+  it("shows an API error when the review decision fails", async () => {
+    mockGetQuestionDetailsForReview.mockResolvedValue({
+      question,
+    });
+  
+    mockSubmitQuestionReview.mockRejectedValue(
+      new ApiError(
+        409,
+        "Only questions pending review can be approved or rejected.",
+      ),
+    );
+  
+    renderPage();
+  
+    await screen.findByText(
+      "Who is responsible for maximizing the value of the product?",
+    );
+  
+    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+  
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Only questions pending review can be approved or rejected.",
+    );
+  });  
 });

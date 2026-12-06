@@ -6,6 +6,7 @@ import {
   loadQuestion,
   loadQuestionReview,
   editQuestionDuringReview,
+  reviewQuestion,
 } from "./question-handlers.js";
 
 const {
@@ -105,6 +106,7 @@ const questionFromOtherAuthor = {
   editedBy: { username: "editor" },
   reviewedAt: null,
   reviewedById: null,
+  reviewFeedback: null,
   reviewedBy: null,
   flaggedAt: null,
   flaggedReason: null,
@@ -629,6 +631,7 @@ describe("Question handlers", () => {
             editedBy: { select: { username: true } },
             reviewedAt: true,
             reviewedById: true,
+            reviewFeedback: true,
             reviewedBy: { select: { username: true } },
             flaggedAt: true,
             flaggedReason: true,
@@ -752,6 +755,7 @@ describe("Question handlers", () => {
       editedBy: { username: "manager" },
       reviewedAt: null,
       reviewedById: null,
+      reviewFeedback: true,
       reviewedBy: null,
       flaggedAt: null,
       flaggedReason: null,
@@ -939,6 +943,262 @@ describe("Question handlers", () => {
       expect(res.status).toHaveBeenCalledWith(500);
       expect(res.json).toHaveBeenCalledWith({
         error: "An error occurred while editing the question.",
+      });
+  
+      consoleError.mockRestore();
+    });
+  });
+
+  describe("reviewQuestion", () => {
+    const validApproval = {
+      decision: "APPROVED",
+    };
+  
+    const validRejection = {
+      decision: "REJECTED",
+      feedback: "The answer key needs correction.",
+    };
+  
+    const reviewedQuestion = {
+      ...questionFromOtherAuthor,
+      reviewStatus: "APPROVED",
+      reviewedAt: new Date("2026-12-05T12:00:00.000Z"),
+      reviewedById: managerUser.id,
+      reviewedBy: { username: "manager" },
+    };
+  
+    beforeEach(() => {
+      mockUpdateMany.mockResolvedValue({ count: 1 });
+      mockFindFirst.mockResolvedValue(reviewedQuestion);
+    });
+  
+    it("allows a Question Manager to approve a pending question", async () => {
+      const { req, res } = createMocks({
+        user: managerUser,
+        body: validApproval,
+      });
+  
+      await reviewQuestion(req, res);
+  
+      expect(mockUpdateMany).toHaveBeenCalledWith({
+        where: {
+          id: questionId,
+          reviewStatus: "PENDING",
+        },
+        data: {
+          reviewStatus: "APPROVED",
+          reviewedAt: expect.any(Date),
+          reviewedById: managerUser.id,
+          reviewFeedback: null,
+        },
+      });
+  
+      expect(res.status).toHaveBeenCalledWith(200);
+      expect(res.json).toHaveBeenCalledWith(
+        expect.objectContaining({
+          message: "Question approved successfully.",
+          question: expect.objectContaining({
+            id: questionId,
+            reviewStatus: "APPROVED",
+            reviewedById: managerUser.id,
+            reviewFeedback: null,
+          }),
+        }),
+      );
+    });
+  
+    it("allows an Admin to approve a pending question", async () => {
+      const { req, res } = createMocks({
+        user: adminUser,
+        body: validApproval,
+      });
+  
+      await reviewQuestion(req, res);
+  
+      expect(mockUpdateMany).toHaveBeenCalledOnce();
+      expect(res.status).toHaveBeenCalledWith(200);
+    });
+  
+    it("allows a Question Manager to reject a pending question", async () => {
+      const rejectedQuestion = {
+        ...reviewedQuestion,
+        reviewStatus: "REJECTED",
+        reviewFeedback: "The answer key needs correction.",
+      };
+  
+      mockFindFirst.mockResolvedValue(rejectedQuestion);
+  
+      const { req, res } = createMocks({
+        user: managerUser,
+        body: validRejection,
+      });
+  
+      await reviewQuestion(req, res);
+  
+      expect(mockUpdateMany).toHaveBeenCalledWith({
+        where: {
+          id: questionId,
+          reviewStatus: "PENDING",
+        },
+        data: {
+          reviewStatus: "REJECTED",
+          reviewedAt: expect.any(Date),
+          reviewedById: managerUser.id,
+          reviewFeedback: "The answer key needs correction.",
+        },
+      });
+  
+      expect(res.status).toHaveBeenCalledWith(200);
+      expect(res.json).toHaveBeenCalledWith(
+        expect.objectContaining({
+          message: "Question rejected successfully.",
+          question: expect.objectContaining({
+            id: questionId,
+            reviewStatus: "REJECTED",
+            reviewedById: managerUser.id,
+            reviewFeedback: "The answer key needs correction.",
+          }),
+        }),
+      );
+    });
+  
+    it("returns 401 when the user is not authenticated", async () => {
+      const { req, res } = createMocks({
+        user: undefined,
+        body: validApproval,
+      });
+  
+      await reviewQuestion(req, res);
+  
+      expect(res.status).toHaveBeenCalledWith(401);
+      expect(mockUpdateMany).not.toHaveBeenCalled();
+    });
+  
+    it("returns 403 when the user is blocked", async () => {
+      const { req, res } = createMocks({
+        user: blockedUser,
+        body: validApproval,
+      });
+  
+      await reviewQuestion(req, res);
+  
+      expect(res.status).toHaveBeenCalledWith(403);
+      expect(mockUpdateMany).not.toHaveBeenCalled();
+    });
+  
+    it("returns 403 when the user is not an Admin or Question Manager", async () => {
+      const { req, res } = createMocks({
+        user: activeUser,
+        body: validApproval,
+      });
+  
+      await reviewQuestion(req, res);
+  
+      expect(res.status).toHaveBeenCalledWith(403);
+      expect(mockUpdateMany).not.toHaveBeenCalled();
+    });
+  
+    it("returns 404 for an invalid question ID", async () => {
+      const { req, res } = createMocks({
+        user: managerUser,
+        body: validApproval,
+        params: { questionId: "invalid-id" },
+      });
+  
+      await reviewQuestion(req, res);
+  
+      expect(res.status).toHaveBeenCalledWith(404);
+      expect(mockUpdateMany).not.toHaveBeenCalled();
+    });
+  
+    it("returns 400 when the decision is invalid", async () => {
+      const { req, res } = createMocks({
+        user: managerUser,
+        body: {
+          decision: "PENDING",
+        },
+      });
+  
+      await reviewQuestion(req, res);
+  
+      expect(res.status).toHaveBeenCalledWith(400);
+      expect(res.json).toHaveBeenCalledWith(
+        expect.objectContaining({
+          error: "Validation failed.",
+          fieldErrors: expect.any(Array),
+        }),
+      );
+  
+      expect(mockUpdateMany).not.toHaveBeenCalled();
+    });
+  
+    it("returns 400 when rejection feedback is missing", async () => {
+      const { req, res } = createMocks({
+        user: managerUser,
+        body: {
+          decision: "REJECTED",
+        },
+      });
+  
+      await reviewQuestion(req, res);
+  
+      expect(res.status).toHaveBeenCalledWith(400);
+      expect(mockUpdateMany).not.toHaveBeenCalled();
+    });
+  
+    it("returns 404 when the question does not exist", async () => {
+      mockUpdateMany.mockResolvedValue({ count: 0 });
+      mockFindFirst.mockResolvedValue(null);
+  
+      const { req, res } = createMocks({
+        user: managerUser,
+        body: validApproval,
+      });
+  
+      await reviewQuestion(req, res);
+  
+      expect(res.status).toHaveBeenCalledWith(404);
+      expect(res.json).toHaveBeenCalledWith({
+        error: "Question not found.",
+      });
+    });
+  
+    it("returns 409 when the question is no longer pending review", async () => {
+      mockUpdateMany.mockResolvedValue({ count: 0 });
+      mockFindFirst.mockResolvedValue({ id: questionId });
+  
+      const { req, res } = createMocks({
+        user: managerUser,
+        body: validApproval,
+      });
+  
+      await reviewQuestion(req, res);
+  
+      expect(res.status).toHaveBeenCalledWith(409);
+      expect(res.json).toHaveBeenCalledWith({
+        error: "Only questions pending review can be approved or rejected.",
+      });
+    });
+  
+    it("returns 500 when the database update fails", async () => {
+      mockUpdateMany.mockRejectedValue(
+        new Error("Database connection failed"),
+      );
+  
+      const consoleError = vi
+        .spyOn(console, "error")
+        .mockImplementation(() => {});
+  
+      const { req, res } = createMocks({
+        user: managerUser,
+        body: validApproval,
+      });
+  
+      await reviewQuestion(req, res);
+  
+      expect(res.status).toHaveBeenCalledWith(500);
+      expect(res.json).toHaveBeenCalledWith({
+        error: "An error occurred while reviewing the question.",
       });
   
       consoleError.mockRestore();

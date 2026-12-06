@@ -8,6 +8,8 @@ import type {
   GetQuestionReviewResponse,
   EditQuestionInput,
   EditQuestionResponse,
+  QuestionReviewDetail,
+  ReviewQuestionInput,
 } from "@x02/shared";
 
 export const createQuestion = (body: CreateQuestionInput) => {
@@ -58,6 +60,19 @@ export async function updateQuestionDuringReview(
 ): Promise<EditQuestionResponse> {
   return apiFetch<EditQuestionResponse>(
     `/questions/${encodeURIComponent(questionId)}/review`,
+    {
+      method: "PATCH",
+      body,
+    },
+  );
+}
+
+export async function submitQuestionReview(
+  questionId: string,
+  body: ReviewQuestionInput,
+): Promise<{ message: string; question: QuestionReviewDetail }> {
+  return apiFetch<{ message: string; question: QuestionReviewDetail }>(
+    `/questions/${encodeURIComponent(questionId)}/review/decision`,
     {
       method: "PATCH",
       body,

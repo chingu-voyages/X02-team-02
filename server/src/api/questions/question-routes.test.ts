@@ -12,6 +12,7 @@ const {
   mockLoadQuestion,
   mockLoadQuestionReview,
   mockEditQuestionDuringReview,
+  mockReviewQuestion,
 } = vi.hoisted(() => ({
   mockGetSessionUser: vi.fn(),
   mockCreateQuestion: vi.fn(),
@@ -19,6 +20,7 @@ const {
   mockLoadQuestion: vi.fn(),
   mockLoadQuestionReview: vi.fn(),
   mockEditQuestionDuringReview: vi.fn(),
+  mockReviewQuestion: vi.fn(),
 }));
 
 vi.mock("../auth/session.js", () => ({
@@ -31,6 +33,7 @@ vi.mock("./question-handlers.js", () => ({
   loadQuestion: mockLoadQuestion,
   loadQuestionReview: mockLoadQuestionReview,
   editQuestionDuringReview: mockEditQuestionDuringReview,
+  reviewQuestion: mockReviewQuestion,
 }));
 
 const users = {
@@ -102,6 +105,13 @@ describe("Question routes", () => {
     mockEditQuestionDuringReview.mockImplementation((_req, res) => {
       res.status(200).json({
         message: "Question updated for review.",
+        question: mockQuestion,
+      });
+    });
+
+    mockReviewQuestion.mockImplementation((_req, res) => {
+      res.status(200).json({
+        message: "Question approved successfully.",
         question: mockQuestion,
       });
     });
@@ -297,5 +307,70 @@ describe("Question routes", () => {
         ).toEqual({ questionId });
       },
     );
+  });
+
+  describe("PATCH /api/questions/:questionId/review/decision", () => {
+    const validDecision = {
+      decision: "APPROVED",
+    };
+  
+    it("returns 401 when the user is not authenticated", async () => {
+      const response = await request(buildApp())
+        .patch(`/api/questions/${questionId}/review/decision`)
+        .send(validDecision);
+  
+      expect(response.status).toBe(401);
+      expect(response.body).toEqual({
+        error: "Authentication required.",
+      });
+  
+      expect(mockReviewQuestion).not.toHaveBeenCalled();
+    });
+  
+    it.each([
+      ["LEARNER", users.LEARNER],
+      ["QUESTION_MANAGER", users.QUESTION_MANAGER],
+      ["ADMIN", users.ADMIN],
+    ] as const)(
+      "routes an authenticated %s to the review handler",
+      async (_role, user) => {
+        mockGetSessionUser.mockResolvedValue(user);
+  
+        const response = await request(buildApp())
+          .patch(`/api/questions/${questionId}/review/decision`)
+          .set("Cookie", "sid=valid-session")
+          .send(validDecision);
+  
+        expect(response.status).toBe(200);
+        expect(response.body).toEqual({
+          message: "Question approved successfully.",
+          question: mockQuestion,
+        });
+  
+        expect(mockReviewQuestion).toHaveBeenCalledOnce();
+        expect(
+          mockReviewQuestion.mock.calls[0][0].params,
+        ).toEqual({ questionId });
+      },
+    );
+  
+    it("passes a rejection decision to the handler", async () => {
+      mockGetSessionUser.mockResolvedValue(users.QUESTION_MANAGER);
+  
+      const response = await request(buildApp())
+        .patch(`/api/questions/${questionId}/review/decision`)
+        .set("Cookie", "sid=valid-session")
+        .send({
+          decision: "REJECTED",
+          feedback: "The answer key needs correction.",
+        });
+  
+      expect(response.status).toBe(200);
+      expect(mockReviewQuestion).toHaveBeenCalledOnce();
+      expect(mockReviewQuestion.mock.calls[0][0].body).toEqual({
+        decision: "REJECTED",
+        feedback: "The answer key needs correction.",
+      });
+    });
   });
 });

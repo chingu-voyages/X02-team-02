@@ -240,6 +240,7 @@ type ReviewUser = {
 export type QuestionReviewDetail = QuestionDetail & {
   editedBy?: ReviewUser;
   reviewedBy?: ReviewUser;
+  reviewFeedback?: string | null;
   flaggedAt?: string | null;
   flaggedReason?: string | null;
 };
