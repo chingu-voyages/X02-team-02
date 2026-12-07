@@ -3,6 +3,7 @@ import { questionFormSchema } from "./questionSchema";
 
 const validQuestionInput = {
   category: " PSPO ",
+  newCategory: "",
   answerType: "MULTIPLE_CHOICE",
   questionText: "Who is responsible for maximizing the value of the product?",
   options: [
@@ -27,6 +28,7 @@ const validQuestionInput = {
 
 const validShortAnswerInput = {
   category: "PSM",
+  newCategory: "",
   answerType: "SHORT_ANSWER",
   questionText: "Who is responsible for maximizing the value of the product?",
   modelAnswer: "Lorem ipsum dolor sit amet, consectetur adipiscing elit",
@@ -128,6 +130,30 @@ describe("questionSchema", () => {
       expect(result.success).toBe(false);
       expect(result.error?.issues[0].message).toBe("Provide a model answer");
       expect(result.error?.issues[0].path).toEqual(["modelAnswer"]);
+    });
+  });
+
+  describe("new category", () => {
+    it("should fail when __NEW__ is selected without a name", () => {
+      const result = questionFormSchema.safeParse({
+        ...validShortAnswerInput,
+        category: "__NEW__",
+        newCategory: "  ",
+      });
+
+      expect(result.success).toBe(false);
+      expect(result.error?.issues[0].message).toBe("Provide new category name");
+      expect(result.error?.issues[0].path).toEqual(["newCategory"]);
+    });
+
+    it("should accept __NEW__ with a name", () => {
+      const result = questionFormSchema.safeParse({
+        ...validShortAnswerInput,
+        category: "__NEW__",
+        newCategory: "Scrum",
+      });
+
+      expect(result.success).toBe(true);
     });
   });
 });

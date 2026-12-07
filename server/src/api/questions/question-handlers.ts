@@ -64,12 +64,17 @@ export async function createQuestion(
     validation.data;
 
   try {
+    const existing = await prisma.question.findFirst({
+      where: { category: { equals: category, mode: "insensitive" } },
+      select: { category: true },
+      orderBy: { createdAt: "asc" },
+    });
     const question = await prisma.question.create({
       data: {
         answerType,
         content,
         answerKey,
-        category,
+        category: existing?.category ?? category,
         difficulty,
         reviewStatus: "PENDING",
         authorId: user.id,
@@ -134,9 +139,7 @@ export async function loadQuestions(
 
     const parsed = Number(value);
 
-    return Number.isSafeInteger(parsed) && parsed > 0
-      ? parsed
-      : null;
+    return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
   };
 
   const page = parseQueryNumber(req.query?.page, DEFAULT_PAGE);
@@ -145,31 +148,20 @@ export async function loadQuestions(
 
   const validStatus =
     rawStatus === undefined ||
-    (typeof rawStatus === "string" &&
-      isQuestionStatus(rawStatus));
+    (typeof rawStatus === "string" && isQuestionStatus(rawStatus));
 
-  if (
-    page === null ||
-    limit === null ||
-    limit > MAX_LIMIT ||
-    !validStatus
-  ) {
+  if (page === null || limit === null || limit > MAX_LIMIT || !validStatus) {
     res.status(400).json({
       error: "Invalid pagination or filter parameters.",
     });
     return;
   }
 
-  const status =
-    typeof rawStatus === "string"
-      ? rawStatus
-      : undefined;
+  const status = typeof rawStatus === "string" ? rawStatus : undefined;
 
   const skip = (page - 1) * limit;
 
-  const baseWhere = canReview(user.role)
-    ? {}
-    : { authorId: user.id };
+  const baseWhere = canReview(user.role) ? {} : { authorId: user.id };
 
   const where = {
     ...baseWhere,
@@ -237,10 +229,7 @@ export async function loadQuestions(
   }
 }
 
-export async function loadQuestion(
-  req: Request,
-  res: Response,
-): Promise<void> {
+export async function loadQuestion(req: Request, res: Response): Promise<void> {
   if (!req.user) {
     res.status(401).json({ error: "Authentication required." });
     return;
@@ -478,13 +467,8 @@ export async function editQuestionDuringReview(
     return;
   }
 
-  const {
-    answerType,
-    content,
-    answerKey,
-    category,
-    difficulty,
-  } = validation.data;
+  const { answerType, content, answerKey, category, difficulty } =
+    validation.data;
 
   try {
     // Atomically update only questions that are still pending review.
@@ -673,8 +657,7 @@ export async function reviewQuestion(
       }
 
       res.status(409).json({
-        error:
-          "Only questions pending review can be approved or rejected.",
+        error: "Only questions pending review can be approved or rejected.",
       });
       return;
     }
