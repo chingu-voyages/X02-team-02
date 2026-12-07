@@ -25,10 +25,10 @@ type MultipleChoiceInput = Extract<
   { answerType: "MULTIPLE_CHOICE" }
 >;
 
-type ShortAnswerInput = Extract<
-  EditQuestionInput,
-  { answerType: "SHORT_ANSWER" }
->;
+// type ShortAnswerInput = Extract<
+//   EditQuestionInput,
+//   { answerType: "SHORT_ANSWER" }
+// >;
 
 /* type EssayInput = Extract<
   EditQuestionInput,
