@@ -1,3 +1,5 @@
+import { useState, useEffect } from "react";
+import { getExamCategories } from "../api/exams";
 import {
   useForm,
   useWatch,
@@ -33,7 +35,28 @@ type ShortAnswerValues = Extract<
 const MIN_OPTIONS = 2;
 const MAX_OPTIONS = 10;
 
+type Status = "loading" | "error" | "ready";
+
 export default function NewQuestionForm() {
+  const [status, setStatus] = useState<Status>("loading");
+  const [categories, setCategories] = useState<string[]>([]);
+  const [message, setMessage] = useState<string>("");
+
+  useEffect(() => {
+    async function loadCategories() {
+      try {
+        const response = await getExamCategories();
+        setCategories(response.categories);
+        setStatus("ready");
+      } catch {
+        setStatus("error");
+        setMessage("Could not load the categories");
+      }
+    }
+
+    loadCategories();
+  }, []);
+
   const {
     register,
     handleSubmit,
@@ -45,6 +68,7 @@ export default function NewQuestionForm() {
     mode: "onTouched",
     defaultValues: {
       category: "",
+      newCategory: "",
       answerType: "MULTIPLE_CHOICE",
       questionText: "",
       options: [
@@ -61,12 +85,31 @@ export default function NewQuestionForm() {
     .modelAnswer;
 
   const answerType = useWatch({ control, name: "answerType" });
+  const category = useWatch({ control, name: "category" });
   const { fields, append, remove } = useFieldArray({
     control,
     name: "options",
   });
   const onSubmit: SubmitHandler<QuestionFormValues> = async (data) => {
     const request: CreateQuestionInput = toCreateQuestionPayload(data);
+
+    if (data.category === "__NEW__") {
+      const existing = categories.find(
+        (c) => c.toLowerCase() === data.newCategory.toLowerCase(),
+      );
+
+      if (existing) {
+        setError(
+          "newCategory",
+          {
+            type: "validate",
+            message: `${existing} already exists. Select it from the list.`,
+          },
+          { shouldFocus: true },
+        );
+        return;
+      }
+    }
 
     try {
       await createQuestion(request);
@@ -133,14 +176,46 @@ export default function NewQuestionForm() {
             className="field"
           >
             <option value="">Select a category</option>
-            <option value="PSM">PSM</option>
-            <option value="PSPO">PSPO</option>
+            {categories.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+            <option value="__NEW__">New category</option>
           </select>
+
+          {status === "error" && (
+            <p role="alert" className="field-error">
+              {message}
+            </p>
+          )}
 
           {errors?.category && (
             <p id="category-error" role="alert" className="field-error">
               {errors.category.message}
             </p>
+          )}
+
+          {category === "__NEW__" && (
+            <>
+              <label htmlFor="newCategory" className="label mt-2">
+                New category name
+              </label>
+
+              <input
+                type="text"
+                id="newCategory"
+                {...register("newCategory")}
+                aria-invalid={!!errors.newCategory}
+                aria-describedby="newCategory-error"
+                className="field"
+              />
+              {errors.newCategory && (
+                <p id="newCategory-error" role="alert" className="field-error">
+                  {errors.newCategory.message}
+                </p>
+              )}
+            </>
           )}
         </div>
 
@@ -261,16 +336,26 @@ export default function NewQuestionForm() {
         // Short answer fields
         <div>
           <label htmlFor="modelAnswer" className="label">
-            Model answer
+            Accepted answers
           </label>
+
+          <p id="modelAnswer-hint" className="mb-2 text-sm text-fg-muted">
+            Separate multiple accepted answers with a semicolon (;). An answer
+            counts as correct if it matches any of them. Upper and lower case
+            and a full stop at the end are ignored.
+          </p>
 
           <textarea
             id="modelAnswer"
             {...register("modelAnswer")}
             aria-invalid={!!modelAnswerError}
-            aria-describedby="modelAnswer-error"
+            aria-describedby={
+              modelAnswerError
+                ? "modelAnswer-hint modelAnswer-error"
+                : "modelAnswer-hint"
+            }
             rows={3}
-            placeholder="What would a correct answer look like?"
+            placeholder="E.g. fifteen minutes; 15 minutes; 15"
             className="field"
           />
 
