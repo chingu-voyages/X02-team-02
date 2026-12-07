@@ -11,6 +11,10 @@ export function parseAcceptedAnswers(value: string): string[] {
   ];
 }
 
+export function formatAcceptedAnswers(answers: string[]): string {
+  return answers.join("; ");
+}
+
 const basefields = z.object({
   category: z.string().trim().min(1, "Select a category").max(100),
   questionText: z.string().trim().min(1, "Provide a question"),

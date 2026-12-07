@@ -102,26 +102,17 @@ export default function QuestionDetailsPage() {
 
   return (
     <section>
-      <h1
-        className="text-xl outline-none mb-6"
-        ref={headingRef}
-        tabIndex={-1}
-      >
+      <h1 className="text-xl outline-none mb-6" ref={headingRef} tabIndex={-1}>
         Question details
       </h1>
 
-      {status === "loading" && (
-        <p role="status">Loading question details...</p>
-      )}
+      {status === "loading" && <p role="status">Loading question details...</p>}
 
       {status === "error" && <p role="alert">{message}</p>}
 
       {status === "ready" && question && (
         <>
-          <QuestionDetails
-            question={question}
-            isReviewer={isReviewer}
-          />
+          <QuestionDetails question={question} isReviewer={isReviewer} />
 
           <div className="flex flex-col-reverse items-start md:flex-row md:items-center md:justify-between gap-4 mt-8">
             <Link to="/questions" className="btn-secondary">
@@ -151,9 +142,7 @@ export default function QuestionDetailsPage() {
                         setReviewError("");
                       }}
                       disabled={isSubmitting}
-                      aria-describedby={
-                        reviewError ? "reviewError" : undefined
-                      }
+                      aria-describedby={reviewError ? "reviewError" : undefined}
                     />
 
                     <p className="text-sm text-fg-muted">
@@ -163,11 +152,7 @@ export default function QuestionDetailsPage() {
                 )}
 
                 {reviewError && (
-                  <p
-                    id="reviewError"
-                    role="alert"
-                    className="field-error"
-                  >
+                  <p id="reviewError" role="alert" className="field-error">
                     {reviewError}
                   </p>
                 )}
@@ -219,7 +204,7 @@ export default function QuestionDetailsPage() {
                     type="button"
                     className="btn-primary"
                     onClick={() => handleReview("APPROVED")}
-                    disabled={isSubmitting}
+                    disabled={isSubmitting || showRejectForm}
                   >
                     {isSubmitting ? "Submitting..." : "Approve"}
                   </button>

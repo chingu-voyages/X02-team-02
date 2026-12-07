@@ -1,10 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import {
-  useForm,
-  type FieldPath,
-  type SubmitHandler,
-} from "react-hook-form";
+import { useForm, type FieldPath, type SubmitHandler } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   editQuestionSchema,
@@ -16,6 +12,11 @@ import {
   getQuestionDetailsForReview,
   updateQuestionDuringReview,
 } from "../api/questions.ts";
+import { getExamCategories } from "../api/exams";
+import {
+  parseAcceptedAnswers,
+  formatAcceptedAnswers,
+} from "../schemas/questionSchema.ts";
 
 type Status = "loading" | "error" | "ready";
 
@@ -34,22 +35,43 @@ type ShortAnswerInput = Extract<
   { answerType: "ESSAY" }
 >; */
 
-function toEditInput(question: QuestionReviewDetail): EditQuestionInput {
+function findCategory(categories: string[], category: string) {
+  return categories.find((c) => c.toLowerCase() === category.toLowerCase());
+}
+
+function buildCategoryOptions(approved: string[], own: string) {
+  return findCategory(approved, own)
+    ? approved
+    : [...approved, own].sort((a, b) => a.localeCompare(b));
+}
+
+function toEditInput(
+  question: QuestionReviewDetail,
+  categories: string[],
+): EditQuestionInput {
   return {
     answerType: question.answerType,
     content: question.content,
     answerKey: question.answerKey,
-    category: question.category,
+    category: findCategory(categories, question.category) ?? question.category,
     difficulty: question.difficulty ?? undefined,
   } as EditQuestionInput;
 }
 
 function EditQuestionForm({
   question,
+  categories,
 }: {
   question: QuestionReviewDetail;
+  categories: string[];
 }) {
   const navigate = useNavigate();
+
+  const [acceptedText, setAcceptedText] = useState(() =>
+    question.answerType === "SHORT_ANSWER"
+      ? formatAcceptedAnswers(question.answerKey.acceptedAnswers)
+      : "",
+  );
 
   const {
     register,
@@ -62,12 +84,14 @@ function EditQuestionForm({
   } = useForm<EditQuestionInput>({
     resolver: zodResolver(editQuestionSchema),
     mode: "onTouched",
-    defaultValues: toEditInput(question),
+    defaultValues: toEditInput(question, categories),
   });
 
   const answerType = watch("answerType");
   const content = watch("content");
   const answerKey = watch("answerKey");
+
+  const categoryOptions = buildCategoryOptions(categories, question.category);
 
   const onSubmit: SubmitHandler<EditQuestionInput> = async (data) => {
     try {
@@ -111,9 +135,8 @@ function EditQuestionForm({
   };
 
   function updateCorrectOption(optionId: string, checked: boolean) {
-    const current = (
-      getValues("answerKey") as MultipleChoiceInput["answerKey"]
-    ).correctOptionIds;
+    const current = (getValues("answerKey") as MultipleChoiceInput["answerKey"])
+      .correctOptionIds;
 
     const next = checked
       ? [...current, optionId]
@@ -144,8 +167,11 @@ function EditQuestionForm({
           className="field"
         >
           <option value="">Select a category</option>
-          <option value="PSM">PSM</option>
-          <option value="PSPO">PSPO</option>
+          {categoryOptions.map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
         </select>
 
         {errors.category && (
@@ -204,9 +230,8 @@ function EditQuestionForm({
 
           {(content as MultipleChoiceInput["content"]).options.map(
             (option, index) => {
-              const correctIds = (
-                answerKey as MultipleChoiceInput["answerKey"]
-              ).correctOptionIds;
+              const correctIds = (answerKey as MultipleChoiceInput["answerKey"])
+                .correctOptionIds;
 
               return (
                 <div key={option.id}>
@@ -249,34 +274,40 @@ function EditQuestionForm({
             Accepted answers
           </label>
 
+          <p id="acceptedAnswers-hint" className="mb-2 text-sm text-fg-muted">
+            Separate multiple accepted answers with a semicolon (;). An answer
+            counts as correct if it matches any of them. Upper and lower case
+            and a full stop at the end are ignored.
+          </p>
+
           <textarea
             id="acceptedAnswers"
             rows={4}
             className="field"
-            value={(
-              answerKey as ShortAnswerInput["answerKey"]
-            ).acceptedAnswers.join("\n")}
+            value={acceptedText}
+            aria-describedby="acceptedAnswers-hint"
+            placeholder="E.g. fifteen minutes; 15 minutes; 15"
             onChange={(event) => {
-              const acceptedAnswers = event.target.value
-                .split("\n")
-                .map((answer) => answer.trim())
-                .filter(Boolean);
-
+              setAcceptedText(event.target.value);
               setValue(
                 "answerKey" as FieldPath<EditQuestionInput>,
-                { acceptedAnswers } as EditQuestionInput["answerKey"],
+                {
+                  acceptedAnswers: parseAcceptedAnswers(event.target.value),
+                } as EditQuestionInput["answerKey"],
                 { shouldDirty: true, shouldValidate: true },
               );
             }}
           />
 
-          <p className="text-sm text-fg-muted mt-1">
-            Enter one accepted answer per line.
-          </p>
-
-          {errors.answerKey && (
+          {(
+            errors.answerKey as
+              { acceptedAnswers?: { message?: string } } | undefined
+          )?.acceptedAnswers?.message && (
             <p role="alert" className="field-error">
-              {errors.answerKey.message}
+              {
+                (errors.answerKey as { acceptedAnswers?: { message?: string } })
+                  .acceptedAnswers!.message
+              }
             </p>
           )}
         </div>
@@ -292,9 +323,7 @@ function EditQuestionForm({
             id="rubric"
             rows={6}
             className="field"
-            {...register(
-              "answerKey.rubric" as FieldPath<EditQuestionInput>,
-            )}
+            {...register("answerKey.rubric" as FieldPath<EditQuestionInput>)}
           />
 
           {errors.answerKey && (
@@ -332,18 +361,11 @@ function EditQuestionForm({
       )}
 
       <div className="flex flex-wrap gap-3">
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="btn-primary"
-        >
+        <button type="submit" disabled={isSubmitting} className="btn-primary">
           {isSubmitting ? "Saving..." : "Save changes"}
         </button>
 
-        <Link
-          to={`/questions/${question.id}`}
-          className="btn-secondary"
-        >
+        <Link to={`/questions/${question.id}`} className="btn-secondary">
           Cancel
         </Link>
       </div>
@@ -355,6 +377,7 @@ export default function EditQuestionPage() {
   const { questionId } = useParams<{ questionId: string }>();
 
   const [question, setQuestion] = useState<QuestionReviewDetail>();
+  const [categories, setCategories] = useState<string[]>([]);
   const [status, setStatus] = useState<Status>("loading");
   const [message, setMessage] = useState("");
 
@@ -369,7 +392,10 @@ export default function EditQuestionPage() {
 
     async function loadQuestion() {
       try {
-        const response = await getQuestionDetailsForReview(questionId!);
+        const [response, categoriesResponse] = await Promise.all([
+          getQuestionDetailsForReview(questionId!),
+          getExamCategories().catch(() => null),
+        ]);
 
         if (ignore) return;
 
@@ -379,6 +405,7 @@ export default function EditQuestionPage() {
           return;
         }
 
+        setCategories(categoriesResponse?.categories ?? []);
         setQuestion(response.question);
         setStatus("ready");
       } catch (error) {
@@ -402,13 +429,9 @@ export default function EditQuestionPage() {
 
   return (
     <section>
-      <h1 className="text-xl outline-none mb-6">
-        Edit question
-      </h1>
+      <h1 className="text-xl outline-none mb-6">Edit question</h1>
 
-      {status === "loading" && (
-        <p role="status">Loading question details...</p>
-      )}
+      {status === "loading" && <p role="status">Loading question details...</p>}
 
       {status === "error" && (
         <>
@@ -428,6 +451,7 @@ export default function EditQuestionPage() {
           <EditQuestionForm
             key={question.id}
             question={question}
+            categories={categories}
           />
         </>
       )}
