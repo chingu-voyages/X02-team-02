@@ -84,6 +84,7 @@ export default function ExamReviewPage() {
 
   return (
     <section className="mx-auto max-w-2xl rounded-card border border-line bg-surface p-5 shadow-card sm:p-8">
+      <title> Review Answers | Agile Practice Exam</title>
       <h1
         className="text-xl text-center outline-none"
         ref={headingRef}

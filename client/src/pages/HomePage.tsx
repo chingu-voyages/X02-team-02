@@ -6,6 +6,7 @@ export default function HomePage() {
   return (
     <>
       <main className="focus:outline-none">
+        <title>Home Page | Agile Practice Exam</title>
         <section
           aria-labelledby="hero-title"
           className="px-5 py-14 sm:px-8 sm:py-20 lg:py-24"

@@ -61,6 +61,7 @@ export default function LoginForm() {
           aria-describedby="email-error"
           className="field"
           placeholder="example@domain.com"
+          autoComplete="email"
         />
         {errors?.email && (
           <p id="email-error" role="alert" className="field-error">
@@ -80,6 +81,7 @@ export default function LoginForm() {
           aria-invalid={!!errors.password}
           aria-describedby="password-error"
           className="field"
+          autoComplete="current-password"
         />
         {errors?.password && (
           <p id="password-error" role="alert" className="field-error">

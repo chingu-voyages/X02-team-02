@@ -152,6 +152,9 @@ export default function ExamPage() {
 
   return (
     <section className="mx-auto max-w-2xl">
+      <title>
+        {`${attempt?.category} Practice Test`} | Agile Practice Exam
+      </title>
       {status === "loading" && <p role="status">Loading question...</p>}
       {status === "error" && <p role="alert">{message}</p>}
       {status === "ready" && !question && (

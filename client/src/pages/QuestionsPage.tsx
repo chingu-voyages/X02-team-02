@@ -92,6 +92,7 @@ export default function QuestionsPage() {
 
   return (
     <section>
+      <title>Questions | Agile Practice Exam</title>
       <h1 className="mb-4 text-xl outline-none" ref={headingRef} tabIndex={-1}>
         {isAdmin ? "Questions" : "My questions"}
       </h1>

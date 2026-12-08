@@ -8,6 +8,7 @@ export default function ResetPasswordPage() {
 
   return (
     <main className="min-h-screen flex flex-col items-center justify-center px-4 py-10">
+      <title>Reset Password | Agile Practice Exam</title>
       <div className="bg-surface border border-line rounded-card shadow-card w-full max-w-md p-8 sm:p-10">
         <Link to="/" className="mb-4 flex justify-center">
           <img src={logo} alt="The Job Hackers" className="h-16 w-auto" />

@@ -46,6 +46,7 @@ export default function JournalPage() {
 
   return (
     <section>
+      <title>Journal | Agile Practice Exam</title>
       <h1 className="text-xl outline-none mb-6" ref={headingRef} tabIndex={-1}>
         My journal
       </h1>

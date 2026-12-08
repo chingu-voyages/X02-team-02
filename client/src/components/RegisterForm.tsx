@@ -113,6 +113,7 @@ export default function RegisterForm() {
           aria-describedby="username-error"
           className="field"
           placeholder="Your name"
+          autoComplete="username"
         />
         {errors?.username && (
           <p id="username-error" role="alert" className="field-error">
@@ -132,6 +133,7 @@ export default function RegisterForm() {
           aria-describedby="email-error"
           className="field"
           placeholder="example@domain.com"
+          autoComplete="email"
         />
         {errors?.email && (
           <p id="email-error" role="alert" className="field-error">
@@ -150,6 +152,7 @@ export default function RegisterForm() {
           aria-invalid={!!errors.password}
           aria-describedby="password-error"
           className="field"
+          autoComplete="new-password"
         />
         {errors?.password && (
           <p id="password-error" role="alert" className="field-error">

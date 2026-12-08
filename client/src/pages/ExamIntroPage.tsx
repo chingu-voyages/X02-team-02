@@ -57,6 +57,7 @@ export default function ExamIntroPage() {
 
   return (
     <section className="mx-auto max-w-lg rounded-card border border-line bg-surface p-5 shadow-card sm:p-8">
+      <title>Exam Intro | Agile Practice Exam</title>
       <h1 className="text-xl">{category} practice test</h1>
 
       <ul className="mt-4 list-noe space-y-1 pl-5">
