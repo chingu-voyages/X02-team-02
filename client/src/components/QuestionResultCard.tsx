@@ -15,13 +15,15 @@ export default function QuestionResultCard({
 }: QuestionResultCardProps) {
   return (
     <li
-      className={`rounded border p-4 ${isCorrect ? "bg-success-soft border-success-line" : "bg-danger-soft border-danger-line"}`}
+      className={`rounded-control border p-5 ${isCorrect ? "bg-success-soft border-success-line" : "bg-danger-soft border-danger-line"}`}
     >
-      <p className="font-medium">
+      <p className="font-semibold">
         {position}. {text}
       </p>
       <p className="mt-1">
-        <strong>{isCorrect ? "✓ Correct" : "✗ Incorrect"}</strong>
+        <strong className={isCorrect ? "text-success-fg" : "text-danger-fg"}>
+          {isCorrect ? "✓ Correct" : "✗ Incorrect"}
+        </strong>
       </p>
       <p className="mt-1 text-fg-muted">
         <span className="font-medium">Your answer:</span> {yourAnswer}

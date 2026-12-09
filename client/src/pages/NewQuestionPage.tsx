@@ -3,7 +3,8 @@ import NewQuestionForm from "../components/NewQuestionForm";
 export default function NewQuestionPage() {
   return (
     <section>
-      <h2 className="mb-4 text-xl font-semibold">Submit a question</h2>
+      <title>Submit New Question | Agile Practice Exam</title>
+      <h1 className="mb-4 text-xl">Submit a question</h1>
       <NewQuestionForm />
     </section>
   );

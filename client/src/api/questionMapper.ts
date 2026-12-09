@@ -1,9 +1,17 @@
-import type { QuestionFormValues } from "../schemas/questionSchema";
+import {
+  parseAcceptedAnswers,
+  type QuestionFormValues,
+} from "../schemas/questionSchema";
 import { type CreateQuestionInput } from "@x02/shared";
 
 export function toCreateQuestionPayload(
   formValues: QuestionFormValues,
 ): CreateQuestionInput {
+  const category =
+    formValues.category === "__NEW__"
+      ? formValues.newCategory
+      : formValues.category;
+
   if (formValues.answerType === "MULTIPLE_CHOICE") {
     const options = formValues.options.map((o, i) => ({
       id: String.fromCharCode(97 + i),
@@ -14,7 +22,7 @@ export function toCreateQuestionPayload(
       .filter((o) => o.length);
 
     return {
-      category: formValues.category,
+      category,
       answerType: formValues.answerType,
       content: { text: formValues.questionText, options: options },
       answerKey: { correctOptionIds: correctOptIds },
@@ -22,10 +30,12 @@ export function toCreateQuestionPayload(
   }
 
   return {
-    category: formValues.category,
+    category,
     answerType: formValues.answerType,
     content: { text: formValues.questionText },
-    answerKey: { acceptedAnswers: [formValues.modelAnswer] },
+    answerKey: {
+      acceptedAnswers: parseAcceptedAnswers(formValues.modelAnswer),
+    },
   };
 }
 

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import type { LoginRequest, User } from "@x02/shared";
 import {
@@ -12,31 +12,49 @@ import type { AuthStatus } from "./auth-context.ts";
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [status, setStatus] = useState<AuthStatus>("loading");
+  const authRequestVersion = useRef(0);
 
-  // Ask the server who is logged in once, when the app starts.
-  // Any failure (401, server down, unexpected response) counts as logged out.
+  // Resolve the HTTP-only session cookie on every app start/refresh.
   useEffect(() => {
+    let active = true;
+    const requestVersion = authRequestVersion.current;
+
     getMe()
-      .then(({ user }) => {
-        setUser(user);
+      .then(({ user: currentUser }) => {
+        if (!active || requestVersion !== authRequestVersion.current) return;
+        setUser(currentUser);
         setStatus("authenticated");
       })
       .catch(() => {
+        if (!active || requestVersion !== authRequestVersion.current) return;
         setUser(null);
         setStatus("anonymous");
       });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
-  // Errors are not caught here, so the login form can show them.
   async function login(body: LoginRequest) {
-    const response = await loginRequest(body);
-    setUser(response.user);
-    setStatus("authenticated");
+    const requestVersion = ++authRequestVersion.current;
+    try {
+      const response = await loginRequest(body);
+      if (requestVersion !== authRequestVersion.current) return;
+      setUser(response.user);
+      setStatus("authenticated");
+    } catch (error) {
+      if (requestVersion === authRequestVersion.current && !user) {
+        setStatus("anonymous");
+      }
+      throw error;
+    }
   }
 
-  // Only clear the local state once the server has confirmed the logout.
   async function logout() {
+    // Keep the user signed in locally if the server cannot invalidate the session.
     await logoutRequest();
+    authRequestVersion.current += 1;
     setUser(null);
     setStatus("anonymous");
   }

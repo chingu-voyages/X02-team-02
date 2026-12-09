@@ -29,18 +29,18 @@ git checkout -b feat/short-description
 
 Use `type/short-description`:
 
-| Type    | Use for                                  |
-| :------ | :--------------------------------------- |
-| `feat`  | New functionality                        |
-| `fix`   | Bug fixes                                |
-| `chore` | Tooling, config, dependencies, scaffolding |
-| `docs`  | Documentation only                       |
-| `test`  | Adding or fixing tests                   |
-| `refactor` | Code changes that don't alter behavior |
+| Type       | Use for                                    |
+| :--------- | :----------------------------------------- |
+| `feat`     | New functionality                          |
+| `fix`      | Bug fixes                                  |
+| `chore`    | Tooling, config, dependencies, scaffolding |
+| `docs`     | Documentation only                         |
+| `test`     | Adding or fixing tests                     |
+| `refactor` | Code changes that don't alter behavior     |
 
 ## Commits
 
-Small, focused commits are prefered. Use `type: short-description`:
+Small, focused commits are preferred. Use `type: short-description`:
 
 ```
 feat: add question list endpoint
@@ -60,23 +60,26 @@ docs: update installation instructions
 
 ```markdown
 ## Summary
+
 Closes #<issue number>.
 
 - What changed, as short bullet points
 
 ## Running commands
+
 - Exact commands a reviewer can run to try it
 
 ## Validation checks / Testing
+
 - [ ] What you checked and how
+- [ ] Docs and `.env.example` updated if needed
 
 ## Notes
+
 - Additional information a reviewer should know
 ```
 
 ## Definition of Done
-
-WIP
 
 A task is done when all of these are true:
 
@@ -86,7 +89,10 @@ A task is done when all of these are true:
 
 ## Tests
 
-WIP
+- Server: `pnpm --filter @x02/server test`
+- Client: `pnpm --filter @x02/client test`
+- Tests use Vitest. New API handlers and new logic should come with tests.
+- Before opening a PR, also run the client build and lint (`pnpm --filter @x02/client build`, `pnpm --filter @x02/client lint`).
 
 ## Database changes
 
@@ -94,6 +100,17 @@ WIP
   `pnpm --filter @x02/server exec prisma migrate dev --name short-description`
 - Commit the generated migration files.
 - Describe the changes in the PR.
+
+### Reviewing a PR with a migration
+
+After pulling the branch, apply the migration and regenerate the Prisma client:
+
+```bash
+pnpm install
+pnpm --filter @x02/server exec prisma migrate deploy
+pnpm --filter @x02/server exec prisma generate
+docker compose up -d --build
+```
 
 ## Environment variables
 

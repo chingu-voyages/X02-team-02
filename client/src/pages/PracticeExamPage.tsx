@@ -17,11 +17,6 @@ type Stage =
 // What the learner has entered for one question.
 type Entry = { optionIds: string[]; text: string };
 
-// const button =
-//   "rounded bg-fg px-4 py-2 text-page hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50";
-// const secondaryButton =
-//   "rounded border border-line-strong px-4 py-2 hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50";
-
 // A public demo of the quiz mechanic: no login needed. The server can switch the
 // quiz off (for example in production), in which case the start request is a 404.
 export default function PracticeExamPage() {
@@ -121,6 +116,7 @@ export default function PracticeExamPage() {
 
   return (
     <main className="mx-auto max-w-2xl p-6">
+      <title>Anonymous Practice Exam | Agile Practice Exam</title>
       {stage === "intro" && (
         <section>
           <h1 ref={headingRef} tabIndex={-1} className={heading}>
@@ -227,7 +223,7 @@ export default function PracticeExamPage() {
             <button type="button" className="btn-primary" onClick={start}>
               Start another quiz
             </button>
-            <Link to="/" className="btn-neutral">
+            <Link to="/" className="btn-secondary">
               Home
             </Link>
           </div>

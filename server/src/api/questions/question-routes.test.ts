@@ -9,10 +9,18 @@ const {
   mockGetSessionUser,
   mockCreateQuestion,
   mockLoadQuestions,
+  mockLoadQuestion,
+  mockLoadQuestionReview,
+  mockEditQuestionDuringReview,
+  mockReviewQuestion,
 } = vi.hoisted(() => ({
   mockGetSessionUser: vi.fn(),
   mockCreateQuestion: vi.fn(),
   mockLoadQuestions: vi.fn(),
+  mockLoadQuestion: vi.fn(),
+  mockLoadQuestionReview: vi.fn(),
+  mockEditQuestionDuringReview: vi.fn(),
+  mockReviewQuestion: vi.fn(),
 }));
 
 vi.mock("../auth/session.js", () => ({
@@ -22,6 +30,10 @@ vi.mock("../auth/session.js", () => ({
 vi.mock("./question-handlers.js", () => ({
   createQuestion: mockCreateQuestion,
   loadQuestions: mockLoadQuestions,
+  loadQuestion: mockLoadQuestion,
+  loadQuestionReview: mockLoadQuestionReview,
+  editQuestionDuringReview: mockEditQuestionDuringReview,
+  reviewQuestion: mockReviewQuestion,
 }));
 
 const users = {
@@ -48,6 +60,17 @@ const users = {
   },
 } as const;
 
+const questionId = "11111111-1111-4111-8111-111111111111";
+
+const mockQuestion = {
+  id: questionId,
+  content: {
+    text: "Who is responsible for maximizing the value of the product?",
+  },
+  category: "PSPO",
+  reviewStatus: "PENDING",
+};
+
 function buildApp() {
   const app = express();
 
@@ -61,7 +84,7 @@ function buildApp() {
 
 describe("Question routes", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    vi.resetAllMocks();
 
     mockLoadQuestions.mockImplementation((_req, res) => {
       res.status(200).json({ questions: [] });
@@ -69,6 +92,28 @@ describe("Question routes", () => {
 
     mockCreateQuestion.mockImplementation((_req, res) => {
       res.status(201).json({ message: "Question submitted." });
+    });
+
+    mockLoadQuestion.mockImplementation((_req, res) => {
+      res.status(200).json({ question: mockQuestion });
+    });
+
+    mockLoadQuestionReview.mockImplementation((_req, res) => {
+      res.status(200).json({ question: mockQuestion });
+    });
+
+    mockEditQuestionDuringReview.mockImplementation((_req, res) => {
+      res.status(200).json({
+        message: "Question updated for review.",
+        question: mockQuestion,
+      });
+    });
+
+    mockReviewQuestion.mockImplementation((_req, res) => {
+      res.status(200).json({
+        message: "Question approved successfully.",
+        question: mockQuestion,
+      });
     });
   });
 
@@ -80,31 +125,16 @@ describe("Question routes", () => {
       expect(response.body).toEqual({
         error: "Authentication required.",
       });
+
       expect(mockLoadQuestions).not.toHaveBeenCalled();
     });
 
     it.each([
       ["LEARNER", users.LEARNER],
       ["QUESTION_MANAGER", users.QUESTION_MANAGER],
-    ] as const)(
-      "returns 403 for %s",
-      async (_role, user) => {
-        mockGetSessionUser.mockResolvedValue(user);
-
-        const response = await request(buildApp())
-          .get("/api/questions")
-          .set("Cookie", "sid=valid-session");
-
-        expect(response.status).toBe(403);
-        expect(response.body).toEqual({
-          error: "Forbidden.",
-        });
-        expect(mockLoadQuestions).not.toHaveBeenCalled();
-      },
-    );
-
-    it("allows ADMIN to retrieve questions", async () => {
-      mockGetSessionUser.mockResolvedValue(users.ADMIN);
+      ["ADMIN", users.ADMIN],
+    ] as const)("allows %s to reach the handler", async (_role, user) => {
+      mockGetSessionUser.mockResolvedValue(user);
 
       const response = await request(buildApp())
         .get("/api/questions")
@@ -130,19 +160,217 @@ describe("Question routes", () => {
       ["LEARNER", users.LEARNER],
       ["QUESTION_MANAGER", users.QUESTION_MANAGER],
       ["ADMIN", users.ADMIN],
+    ] as const)("allows %s to submit a question", async (_role, user) => {
+      mockGetSessionUser.mockResolvedValue(user);
+
+      const response = await request(buildApp())
+        .post("/api/questions/create")
+        .set("Cookie", "sid=valid-session")
+        .send({});
+
+      expect(response.status).toBe(201);
+      expect(response.body).toEqual({
+        message: "Question submitted.",
+      });
+
+      expect(mockCreateQuestion).toHaveBeenCalledOnce();
+    });
+  });
+
+  describe("GET /api/questions/:questionId", () => {
+    it("returns 401 when the user is not authenticated", async () => {
+      const response = await request(buildApp()).get(
+        `/api/questions/${questionId}`,
+      );
+
+      expect(response.status).toBe(401);
+      expect(response.body).toEqual({
+        error: "Authentication required.",
+      });
+
+      expect(mockLoadQuestion).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ["LEARNER", users.LEARNER],
+      ["QUESTION_MANAGER", users.QUESTION_MANAGER],
+      ["ADMIN", users.ADMIN],
     ] as const)(
-      "allows %s to submit a question",
+      "allows %s to access the question route",
       async (_role, user) => {
         mockGetSessionUser.mockResolvedValue(user);
 
         const response = await request(buildApp())
-          .post("/api/questions/create")
-          .set("Cookie", "sid=valid-session")
-          .send({});
+          .get(`/api/questions/${questionId}`)
+          .set("Cookie", "sid=valid-session");
 
-        expect(response.status).toBe(201);
-        expect(mockCreateQuestion).toHaveBeenCalledOnce();
+        expect(response.status).toBe(200);
+        expect(response.body).toEqual({
+          question: mockQuestion,
+        });
+
+        expect(mockLoadQuestion).toHaveBeenCalledOnce();
+        expect(mockLoadQuestion.mock.calls[0][0].params).toEqual({
+          questionId,
+        });
       },
     );
+  });
+
+  describe("GET /api/questions/:questionId/review", () => {
+    it("returns 401 when the user is not authenticated", async () => {
+      const response = await request(buildApp()).get(
+        `/api/questions/${questionId}/review`,
+      );
+
+      expect(response.status).toBe(401);
+      expect(response.body).toEqual({
+        error: "Authentication required.",
+      });
+
+      expect(mockLoadQuestionReview).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ["LEARNER", users.LEARNER],
+      ["QUESTION_MANAGER", users.QUESTION_MANAGER],
+      ["ADMIN", users.ADMIN],
+    ] as const)(
+      "allows %s to reach the review handler",
+      async (_role, user) => {
+        mockGetSessionUser.mockResolvedValue(user);
+
+        const response = await request(buildApp())
+          .get(`/api/questions/${questionId}/review`)
+          .set("Cookie", "sid=valid-session");
+
+        expect(response.status).toBe(200);
+        expect(response.body).toEqual({
+          question: mockQuestion,
+        });
+
+        expect(mockLoadQuestionReview).toHaveBeenCalledOnce();
+        expect(mockLoadQuestionReview.mock.calls[0][0].params).toEqual({
+          questionId,
+        });
+      },
+    );
+  });
+
+  describe("PATCH /api/questions/:questionId/review", () => {
+    it("returns 401 when the user is not authenticated", async () => {
+      const response = await request(buildApp()).patch(
+        `/api/questions/${questionId}/review`,
+      );
+  
+      expect(response.status).toBe(401);
+      expect(response.body).toEqual({
+        error: "Authentication required.",
+      });
+  
+      expect(mockEditQuestionDuringReview).not.toHaveBeenCalled();
+    });
+  
+    it.each([
+      ["LEARNER", users.LEARNER],
+      ["QUESTION_MANAGER", users.QUESTION_MANAGER],
+      ["ADMIN", users.ADMIN],
+    ] as const)(
+      "routes an authenticated %s to the edit handler",
+      async (_role, user) => {
+        mockGetSessionUser.mockResolvedValue(user);
+  
+        const response = await request(buildApp())
+          .patch(`/api/questions/${questionId}/review`)
+          .set("Cookie", "sid=valid-session")
+          .send({
+            answerType: "SHORT_ANSWER",
+            content: {
+              text: "What does HTTP stand for?",
+            },
+            answerKey: {
+              acceptedAnswers: ["Hypertext Transfer Protocol"],
+            },
+            category: "Web Development",
+            difficulty: "EASY",
+          });
+  
+        expect(response.status).toBe(200);
+        expect(response.body).toEqual({
+          message: "Question updated for review.",
+          question: mockQuestion,
+        });
+  
+        expect(mockEditQuestionDuringReview).toHaveBeenCalledOnce();
+        expect(
+          mockEditQuestionDuringReview.mock.calls[0][0].params,
+        ).toEqual({ questionId });
+      },
+    );
+  });
+
+  describe("PATCH /api/questions/:questionId/review/decision", () => {
+    const validDecision = {
+      decision: "APPROVED",
+    };
+  
+    it("returns 401 when the user is not authenticated", async () => {
+      const response = await request(buildApp())
+        .patch(`/api/questions/${questionId}/review/decision`)
+        .send(validDecision);
+  
+      expect(response.status).toBe(401);
+      expect(response.body).toEqual({
+        error: "Authentication required.",
+      });
+  
+      expect(mockReviewQuestion).not.toHaveBeenCalled();
+    });
+  
+    it.each([
+      ["LEARNER", users.LEARNER],
+      ["QUESTION_MANAGER", users.QUESTION_MANAGER],
+      ["ADMIN", users.ADMIN],
+    ] as const)(
+      "routes an authenticated %s to the review handler",
+      async (_role, user) => {
+        mockGetSessionUser.mockResolvedValue(user);
+  
+        const response = await request(buildApp())
+          .patch(`/api/questions/${questionId}/review/decision`)
+          .set("Cookie", "sid=valid-session")
+          .send(validDecision);
+  
+        expect(response.status).toBe(200);
+        expect(response.body).toEqual({
+          message: "Question approved successfully.",
+          question: mockQuestion,
+        });
+  
+        expect(mockReviewQuestion).toHaveBeenCalledOnce();
+        expect(
+          mockReviewQuestion.mock.calls[0][0].params,
+        ).toEqual({ questionId });
+      },
+    );
+  
+    it("passes a rejection decision to the handler", async () => {
+      mockGetSessionUser.mockResolvedValue(users.QUESTION_MANAGER);
+  
+      const response = await request(buildApp())
+        .patch(`/api/questions/${questionId}/review/decision`)
+        .set("Cookie", "sid=valid-session")
+        .send({
+          decision: "REJECTED",
+          feedback: "The answer key needs correction.",
+        });
+  
+      expect(response.status).toBe(200);
+      expect(mockReviewQuestion).toHaveBeenCalledOnce();
+      expect(mockReviewQuestion.mock.calls[0][0].body).toEqual({
+        decision: "REJECTED",
+        feedback: "The answer key needs correction.",
+      });
+    });
   });
 });

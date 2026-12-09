@@ -49,9 +49,27 @@ export type ValidationErrorResponse = ErrorResponse & {
   fieldErrors: FieldError[];
 };
 
-export { createQuestionSchema } from "./schemas/question.js";
+export {
+  createQuestionSchema,
+  editQuestionSchema,
+  reviewQuestionSchema,
+} from "./schemas/question.js";
 
-export type { CreateQuestionInput } from "./schemas/question.js";
+export type {
+  CreateQuestionInput,
+  QuestionReviewStatus,
+  CreateQuestionResponse,
+  GetQuestionsParams,
+  LoadedQuestion,
+  LoadQuestionsResponse,
+  QuestionDetail,
+  GetQuestionDetailsResponse,
+  QuestionReviewDetail,
+  GetQuestionReviewResponse,
+  EditQuestionInput,
+  EditQuestionResponse,
+  ReviewQuestionInput,
+} from "./schemas/question.js";
 
 export { practiceGradeRequestSchema } from "./practice.js";
 
@@ -70,6 +88,7 @@ export {
   attemptIdSchema,
   MAX_EXAM_QUESTION_COUNT,
   saveAnswerRequestSchema,
+  categorySchema,
 } from "./schemas/exam.js";
 
 export type {
@@ -82,4 +101,7 @@ export type {
   SubmitExamResponse,
   ExamResultQuestion,
   GetExamResultResponse,
+  ExamHistoryItem,
+  GetExamsHistoryResponse,
+  GetInProgressExamResponse,
 } from "./schemas/exam.js";

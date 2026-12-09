@@ -3,66 +3,181 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  /* Neutrals */
-  --color-page: #ffffff; /* main background */
-  --color-surface: #f9fafb; /* subtle grey background (cards, table rows, header) */
-  --color-line: #e5e7eb; /* default border */
-  --color-line-strong: #d1d5db; /* inputs, emphasized borders */
-  --color-fg: #111827; /* main text */
-  --color-fg-muted: #4b5563; /* secondary text */
-  --color-fg-subtle: #6b7280; /* hints, placeholders */
+  /* ---------- Fonts ---------- */
+  --font-sans:
+    "Lato", ui-sans-serif, system-ui, sans-serif; /* body, labels, buttons, nav */
+  --font-display:
+    "Poppins", "Montserrat", ui-sans-serif, sans-serif; /* h1/h2, question text, scores, stat numbers */
 
-  /* Accent (blue): primary buttons, selected option, progress bar, links */
-  --color-accent: #2563eb;
-  --color-accent-hover: #1d4ed8;
-  --color-accent-soft: #eff6ff;
-  --color-accent-line: #bfdbfe;
-  --color-accent-fg: #1d4ed8;
+  /* ---------- Neutrals (indigo-tinted) ---------- */
+  --color-page: #f6f6fc; /* page background (bottom of gradient) */
+  --color-page-top: #ececf9; /* page background gradient start (top 320px) */
+  --color-surface: #ffffff; /* cards, table rows, inputs, option cards */
+  --color-line: #d9d9f2; /* default borders: cards, rows, options, dividers, progress track */
+  --color-line-strong: #adade4; /* inputs, secondary buttons, emphasized borders */
+  --color-line-hover: #8f8fda; /* hovered border on options / buttons / rows */
+  --color-fg: #111132; /* main text, headings */
+  --color-fg-muted: #4b4b81; /* secondary text, labels, uppercase labels */
+  --color-fg-subtle: #62626a; /* hints, placeholders, disabled text */
 
-  /* Status: approved, correct */
+  /* ---------- Navbar ---------- */
+  --color-nav: #1f1f5e; /* navbar background */
+  --color-nav-fg: #d9d9f2; /* nav links (default) */
+  --color-nav-fg-muted: #adade4; /* Logout link */
+  /* nav hover bg  = white/10   (bg-white/10, text becomes #fff) */
+  /* nav active bg = white/16   (bg-white/15 is close enough, text #fff, bold) */
+
+  /* ---------- Accent (brand indigo) ---------- */
+  --color-accent: #333399; /* primary button, progress fill, selected border, links, active pill */
+  --color-accent-hover: #29297c; /* primary button hover, link hover */
+  --color-accent-soft: #ececf9; /* selected option fill, answered tile, secondary hover tint */
+  --color-accent-line: #adade4; /* border of answered tile, soft badges */
+  --color-accent-fg: #333399; /* text on accent-soft */
+
+  /* ---------- Status: success (approved, correct) ---------- */
   --color-success-soft: #f0fdf4;
   --color-success-line: #bbf7d0;
   --color-success-fg: #166534;
 
-  /* Status: pending, flagged-lite */
+  /* ---------- Status: warning (pending, flagged, unanswered) ---------- */
   --color-warning-soft: #fffbeb;
   --color-warning-line: #fde68a;
   --color-warning-fg: #92400e;
 
-  /* Status: rejected, wrong, block/delete */
+  /* ---------- Status: danger (rejected, incorrect, reject/delete) ---------- */
   --color-danger: #dc2626;
   --color-danger-hover: #b91c1c;
   --color-danger-soft: #fef2f2;
   --color-danger-line: #fecaca;
   --color-danger-fg: #991b1b;
+
+  /* ---------- Sun Glow (highlights ONLY: best score, 100% results) ---------- */
+  --color-glow: #ffd23f; /* star icon / chip fill */
+  --color-glow-soft: #fff8dc; /* highlighted stat-card background */
+  --color-glow-line: #ffe08a; /* highlighted card border */
+  --color-glow-fg: #7a5200; /* text on glow-soft */
+
+  /* ---------- Radii ---------- */
+  --radius-tile: 0.625rem; /* 10px: review-grid number tiles */
+  --radius-control: 0.75rem; /* 12px: buttons, inputs, option cards, table rows, stat cards */
+  --radius-card: 1.25rem; /* 20px: main exam card / big containers */
+
+  /* ---------- Colored shadows (indigo) ---------- */
+  --shadow-card:
+    0 1px 2px rgb(51 51 153 / 0.06), 0 12px 32px rgb(51 51 153 / 0.1);
+  --shadow-raised: 0 6px 16px rgb(51 51 153 / 0.1); /* option / row hover and selected */
+  --shadow-button: 0 4px 12px rgb(51 51 153 / 0.3); /* primary button */
+  --shadow-button-hover: 0 6px 16px rgb(51 51 153 / 0.38);
+
+  /* ---------- Motion ---------- */
+  --default-transition-duration: 150ms; /* all hover/focus transitions */
+  --default-transition-timing-function: ease;
+}
+
+@layer base {
+  body {
+    @apply bg-page font-sans text-fg antialiased;
+    background-image: linear-gradient(
+      var(--color-page-top),
+      var(--color-page) 320px
+    );
+    background-repeat: no-repeat;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display font-semibold;
+  }
+  /* Poppins numbers: scores, "Question 7 / 20", stat cards */
+  .num {
+    @apply font-display tabular-nums;
+  }
+  /* Small uppercase labels: "Best score", "Choose one answer", table headers */
+  .eyebrow {
+    @apply text-xs font-bold uppercase tracking-[0.08em] text-fg-muted;
+  }
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
 }
 
 @layer components {
   .focus-ring {
-    @apply focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent;
+    @apply focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/30;
   }
 
   .cell {
-    @apply border-y border-line bg-surface px-4 py-3 first:rounded-l-md first:border-l last:rounded-r-md last:border-r;
+    @apply border-y border-line bg-surface px-4 py-3.5 transition-colors
+         first:rounded-l-control first:border-l last:rounded-r-control last:border-r
+         group-hover:border-line-hover group-hover:bg-accent-soft/60
+         group-focus-within:border-accent;
+  }
+
+  .badge {
+    @apply inline-flex items-center rounded-full border px-3 py-0.5 text-xs font-bold;
   }
 
   .label {
-    @apply mb-1 block text-sm font-medium text-fg-muted;
+    @apply mb-1.5 block text-sm font-bold text-fg;
   }
 
   .field {
-    @apply w-full rounded-md border border-line-strong bg-page px-3 py-2 text-fg;
+    @apply min-h-11 w-full rounded-control border border-line-strong bg-surface px-4 py-2.5
+         text-base text-fg placeholder:text-fg-subtle transition
+         hover:border-line-hover
+         focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/20
+         disabled:cursor-not-allowed disabled:bg-page disabled:opacity-60
+         aria-invalid:border-danger aria-invalid:focus:ring-danger/20;
+  }
+
+  .field-error {
+    @apply mt-1.5 text-sm font-medium text-danger-fg;
+  }
+
+  .field-hint {
+    @apply mt-1.5 text-sm text-fg-muted;
   }
 
   .btn-primary {
-    @apply rounded-md bg-accent px-4 py-2 font-medium text-white hover:bg-accent-hover disabled:opacity-50;
+    @apply inline-flex min-h-11 items-center justify-center gap-2
+         rounded-control bg-accent px-6 py-2
+         font-bold text-white shadow-button
+         transition
+         not-disabled:hover:bg-accent-hover not-disabled:hover:shadow-button-hover
+         focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/30
+         disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none;
   }
 
   .btn-secondary {
-    @apply rounded-md border border-accent-line bg-accent-soft px-4 py-2 font-medium text-accent-fg hover:bg-accent-line/50 disabled:opacity-50;
+    @apply inline-flex min-h-11 items-center justify-center gap-2
+         rounded-control border border-line-strong bg-surface px-6 py-2
+         font-bold text-accent transition
+         not-disabled:hover:border-line-hover not-disabled:hover:bg-page
+         focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-accent/30
+         disabled:cursor-not-allowed disabled:opacity-50;
   }
 
-  .btn-neutral {
-    @apply rounded-md border px-4 py-2 font-medium border-line-strong bg-page text-fg hover:bg-surface disabled:opacity-50;
+  .btn-danger {
+    @apply inline-flex min-h-11 items-center justify-center gap-2
+         rounded-control bg-danger px-6 py-2
+         font-bold text-white transition
+         not-disabled:hover:bg-danger-hover
+         focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-danger/30
+         disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-light {
+    @apply inline-flex min-h-13 items-center justify-center gap-2 rounded-control
+         bg-white px-7 py-2 font-bold text-accent shadow-lg shadow-black/20 transition
+         not-disabled:hover:bg-accent-soft
+         focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/40;
+  }
+
+  .btn-outline-light {
+    @apply inline-flex min-h-13 items-center justify-center gap-2 rounded-control
+         border border-white/45 px-7 py-2 font-bold text-white transition
+         not-disabled:hover:border-white not-disabled:hover:bg-white/10
+         focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/40;
   }
 }

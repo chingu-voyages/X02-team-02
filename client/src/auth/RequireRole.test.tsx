@@ -58,7 +58,10 @@ describe("RequireRole", () => {
       renderAdminRoute(role);
 
       expect(screen.queryByText("Admin page")).not.toBeInTheDocument();
-      expect(screen.getByText("Home page")).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: /403.*forbidden/i })).toBeInTheDocument();
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "You don't have permission to access this page.",
+      );
     },
   );
 
@@ -72,7 +75,7 @@ describe("RequireRole", () => {
   it("shows a loading state while authentication is unresolved", () => {
     renderAdminRoute(null, "loading");
 
-    expect(screen.getByText("Loading...")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Checking your session...");
     expect(screen.queryByText("Admin page")).not.toBeInTheDocument();
   });
 });

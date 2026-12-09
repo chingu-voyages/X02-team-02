@@ -1,13 +1,34 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useParams, useNavigate } from "react-router";
 import { ApiError } from "../api/client.ts";
-import { startExam } from "../api/exams.ts";
+import { getInProgressExam, startExam } from "../api/exams.ts";
+import { Info, Check } from "lucide-react";
 
 export default function ExamIntroPage() {
   const { category } = useParams<{ category: string }>();
   const navigate = useNavigate();
+  const [inProgressAttemptId, setInProgressAttemptId] = useState<string | null>(
+    null,
+  );
+  const [isLoading, setIsLoading] = useState(true);
   const [isStarting, setIsStarting] = useState(false);
   const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    if (!category) return;
+
+    async function loadInProgressExam(category: string) {
+      try {
+        const response = await getInProgressExam(category);
+        setInProgressAttemptId(response.attemptId);
+      } catch (error) {
+        console.error(error);
+      } finally {
+        setIsLoading(false);
+      }
+    }
+    loadInProgressExam(category);
+  }, [category]);
 
   if (!category) {
     return <p role="alert">No category selected.</p>;
@@ -32,16 +53,40 @@ export default function ExamIntroPage() {
     }
   }
 
-  return (
-    <section className="mx-auto max-w-md">
-      <h2 className="text-xl font-semibold">{category} practice test</h2>
+  const startBtn = inProgressAttemptId ? "Resume exam" : "Begin exam";
 
-      <ul className="mt-4 list-disc space-y-1 pl-5">
-        <li>Random questions, different every attempt</li>
-        <li>The exam is not time limited</li>
-        <li>You can go back to questions you are unsure about</li>
-        <li>At the end you get your score and the correct solutions</li>
+  return (
+    <section className="mx-auto max-w-lg rounded-card border border-line bg-surface p-5 shadow-card sm:p-8">
+      <title>Exam Intro | Agile Practice Exam</title>
+      <h1 className="text-xl">{category} practice test</h1>
+
+      <ul className="mt-4 list-noe space-y-1 pl-5">
+        <li className="flex items-center gap-3">
+          <Check aria-hidden="true" />
+          <span>Random questions, different every attempt</span>
+        </li>
+        <li className="flex items-center gap-3">
+          <Check aria-hidden="true" />
+          <span>The exam is not time limited</span>
+        </li>
+        <li className="flex items-center gap-3">
+          <Check aria-hidden="true" />
+          <span>You can go back to questions you are unsure about</span>
+        </li>
+        <li className="flex items-center gap-3">
+          <Check aria-hidden="true" />
+          <span>At the end you get your score and the correct solutions</span>
+        </li>
       </ul>
+
+      {inProgressAttemptId && (
+        <div className="flex items-center gap-4 mt-6 bg-accent-soft border border-accent-line rounded-control p-4 text-accent-fg">
+          <Info className="inline size-8" aria-hidden="true" />
+          <p>
+            You have an exam in progress. Resume to continue where you left off.
+          </p>
+        </div>
+      )}
 
       {message && (
         <p role="alert" className="mt-4">
@@ -54,10 +99,11 @@ export default function ExamIntroPage() {
           type="button"
           className="btn-primary"
           onClick={() => onBegin()}
-          disabled={isStarting}
+          disabled={isStarting || isLoading}
         >
-          {isStarting ? "Starting..." : "Begin exam"}
+          {isStarting ? "Starting..." : isLoading ? "Loading..." : startBtn}
         </button>
+
         <Link to="/exams" className="btn-secondary">
           Back to exams
         </Link>

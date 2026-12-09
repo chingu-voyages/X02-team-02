@@ -7,7 +7,7 @@ import { ApiError } from "../api/client.ts";
 import { useAuth } from "../auth/useAuth.ts";
 
 export default function LoginForm() {
-  const { login, user } = useAuth();
+  const { login } = useAuth();
   const {
     register,
     handleSubmit,
@@ -27,12 +27,9 @@ export default function LoginForm() {
     };
     try {
       await login(request);
-      // TODO: navigate to different route later
-      if (user?.role === "LEARNER") {
-        navigate("/");
-      } else navigate("/admin/questions");
+      navigate("/dashboard", { replace: true });
     } catch (error) {
-      console.log(error);
+      // The API deliberately returns one generic message for invalid credentials.
       if (error instanceof ApiError) {
         // form-level errors
         setError("root.server", {
@@ -62,15 +59,12 @@ export default function LoginForm() {
           {...register("email")}
           aria-invalid={!!errors.email}
           aria-describedby="email-error"
-          className="field focus-ring"
+          className="field"
           placeholder="example@domain.com"
+          autoComplete="email"
         />
         {errors?.email && (
-          <p
-            id="email-error"
-            role="alert"
-            className="mt-1 text-sm text-red-600"
-          >
+          <p id="email-error" role="alert" className="field-error">
             {errors.email.message}
           </p>
         )}
@@ -86,14 +80,11 @@ export default function LoginForm() {
           {...register("password")}
           aria-invalid={!!errors.password}
           aria-describedby="password-error"
-          className="field focus-ring"
+          className="field"
+          autoComplete="current-password"
         />
         {errors?.password && (
-          <p
-            id="password-error"
-            role="alert"
-            className="mt-1 text-sm text-red-600"
-          >
+          <p id="password-error" role="alert" className="field-error">
             {errors.password.message}
           </p>
         )}
@@ -102,14 +93,14 @@ export default function LoginForm() {
       <div className="text-right">
         <Link
           to="/forgot-password"
-          className="text-sm text-accent-fg hover:underline focus-ring"
+          className="text-sm text-accent-fg hover:underline"
         >
           Forgot password?
         </Link>
       </div>
 
       {errors.root?.server && (
-        <p role="alert" className="mt-1 text-sm text-red-600">
+        <p role="alert" className="field-error">
           {errors.root.server.message}
         </p>
       )}
@@ -117,7 +108,7 @@ export default function LoginForm() {
       <button
         type="submit"
         disabled={isSubmitting}
-        className="w-full btn-primary focus-ring mt-3"
+        className="w-full btn-primary mt-3"
       >
         Login
       </button>

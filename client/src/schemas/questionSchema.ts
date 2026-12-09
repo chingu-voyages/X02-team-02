@@ -1,8 +1,24 @@
 import { z } from "zod";
 
+export function parseAcceptedAnswers(value: string): string[] {
+  return [
+    ...new Set(
+      value
+        .split(";")
+        .map((a) => a.trim())
+        .filter(Boolean),
+    ),
+  ];
+}
+
+export function formatAcceptedAnswers(answers: string[]): string {
+  return answers.join("; ");
+}
+
 const basefields = z.object({
   category: z.string().trim().min(1, "Select a category").max(100),
   questionText: z.string().trim().min(1, "Provide a question"),
+  newCategory: z.string().trim().max(100),
 });
 
 const optionSchema = z.object({
@@ -23,12 +39,20 @@ const multipleChoiceSchema = basefields.extend({
 
 const shortAnswerSchema = basefields.extend({
   answerType: z.literal("SHORT_ANSWER"),
-  modelAnswer: z.string().trim().min(1, "Provide a model answer"),
+  modelAnswer: z
+    .string()
+    .trim()
+    .min(1, "Provide a model answer")
+    .refine((v) => parseAcceptedAnswers(v).length > 0, {
+      error: "Provide at least one answer",
+    }),
 });
 
-export const questionFormSchema = z.discriminatedUnion("answerType", [
-  multipleChoiceSchema,
-  shortAnswerSchema,
-]);
+export const questionFormSchema = z
+  .discriminatedUnion("answerType", [multipleChoiceSchema, shortAnswerSchema])
+  .refine(
+    (data) => data.category !== "__NEW__" || data.newCategory.length > 0,
+    { error: "Provide new category name", path: ["newCategory"] },
+  );
 
 export type QuestionFormValues = z.infer<typeof questionFormSchema>;
