@@ -429,6 +429,7 @@ export default function EditQuestionPage() {
 
   return (
     <section>
+      <title>Edit Question | Agile Practice Exam</title>
       <h1 className="text-xl outline-none mb-6">Edit question</h1>
 
       {status === "loading" && <p role="status">Loading question details...</p>}

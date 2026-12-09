@@ -102,6 +102,7 @@ export default function QuestionDetailsPage() {
 
   return (
     <section>
+      <title>Question Details | Agile Practice Exam</title>
       <h1 className="text-xl outline-none mb-6" ref={headingRef} tabIndex={-1}>
         Question details
       </h1>

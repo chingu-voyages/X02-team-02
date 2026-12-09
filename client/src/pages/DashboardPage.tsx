@@ -6,6 +6,7 @@ export default function DashboardPage() {
 
   return (
     <section aria-labelledby="dashboard-heading">
+      <title>Dashboard | Agile Practice Exam</title>
       <h1 id="dashboard-heading" className="mb-3 text-2xl font-semibold">
         Welcome, {user?.username}!
       </h1>

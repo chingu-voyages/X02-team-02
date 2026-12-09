@@ -26,6 +26,7 @@ export default function ExamCategoriesPage() {
 
   return (
     <section>
+      <title>Choose an exam | Agile Practice Exam</title>
       <h1 className="mb-4 text-xl font-semibold">Choose a practice exam</h1>
       <p className="mb-8 mt-1 text-fg-muted">
         Pick the certification you want to practice for.

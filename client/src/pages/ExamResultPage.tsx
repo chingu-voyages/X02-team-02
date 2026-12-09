@@ -55,6 +55,7 @@ export default function ExamResultPage() {
 
   return (
     <section>
+      <title>Exam Results | Agile Practice Exam</title>
       {status === "loading" && <p role="status">Loading results...</p>}
       {status === "error" && <p role="alert">{message}</p>}
       {status === "ready" && result && (
