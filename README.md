@@ -218,12 +218,6 @@ flowchart LR
 
 ---
 
-## License
-
-WIP
-
----
-
 ## Our Team
 
 | Name                     | Role          | Links                                                                                                     |
